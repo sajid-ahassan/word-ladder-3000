@@ -153,7 +153,7 @@ async function boot(){
   S.pool.forEach((p,i)=>S.idx[p[0]]=i);
   try{const r=await fetch("lessons.json");if(r.ok){const b=await r.json();if(b&&b.lessons&&Object.keys(b.lessons).length)S.bundle=b.lessons}}catch(e){}
   if(!S.bundle&&window.BUNDLE)S.bundle=window.BUNDLE;
-  setTimeout(()=>toast(getNT()?"App v4 ✓ ফোনের নিজের voice চালু":"App v4 · native voice পাওয়া যায়নি | Capacitor="+(typeof window.Capacitor)+" bridge="+(typeof window.androidBridge)),1200);
+  setTimeout(()=>toast(getNT()?"App v5 ✓ ফোনের নিজের voice চালু":"App v5 · native voice পাওয়া যায়নি | Capacitor="+(typeof window.Capacitor)+" bridge="+(typeof window.androidBridge)),1200);
   try{const r=await fetch("audio/index.json");if(r.ok){const a=await r.json();if(Array.isArray(a)&&a.length)CLIPS=new Set(a)}}catch(e){}
   S.meta=LS.get("meta")||newMeta();
   const mig=migrate();
@@ -210,6 +210,9 @@ function getNT(){
     else if(C&&C.Plugins&&C.Plugins.TextToSpeech)NT=C.Plugins.TextToSpeech;
   }catch(e){}
   return NT}
+let NTALL=[],NTLOAD=false;
+function loadNTV(){if(NTLOAD||!getNT())return;NTLOAD=true;NT.getSupportedVoices().then(r=>{NTALL=(r&&r.voices)||[];renderSettingsVoices()}).catch(()=>{NTLOAD=false})}
+function ntKey(v){return v.voiceURI||v.name}
 function initVoices(){
   if(!("speechSynthesis" in window))return;
   const load=()=>{VOICES=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(S.view==="home")renderSettingsVoices()};
@@ -231,7 +234,7 @@ function speak(text,rate){
 function speakFallback(text,r,res){
   {
     if(getNT()){
-      NT.stop().catch(()=>{}).then(()=>NT.speak({text,lang:"en-GB",rate:Math.max(.5,Math.min(1.5,r)),pitch:1,volume:1,category:"playback"}))
+      NT.stop().catch(()=>{}).then(()=>NT.speak(ntOpts(text,r)))
         .then(()=>res(true)).catch(e=>{toast("Voice error: "+((e&&(e.message||e.errorMessage))||e)+" — Settings → Text-to-speech এ Google voice ঠিক করো।");res(false)});
       return;
     }
@@ -242,6 +245,11 @@ function speakFallback(text,r,res){
     toast("এই browser-এ audio নেই। Chrome বা Safari-তে link খোলো।");res(false);
   }
 }
+function ntOpts(text,r){
+  const o={text,lang:"en-GB",rate:Math.max(.5,Math.min(1.5,r)),pitch:1,volume:1,category:"playback"};
+  const i=S.meta.ntvoice?NTALL.findIndex(v=>ntKey(v)===S.meta.ntvoice):-1;
+  if(i>=0){o.voice=i;o.lang=NTALL[i].lang||"en-GB"}
+  return o}
 function stopSpeak(){try{if(CLIPA){CLIPA.pause();CLIPA=null}}catch(e){}try{getNT()&&NT.stop().catch(()=>{})}catch(e){}try{speechSynthesis.cancel()}catch(e){}try{S.tts&&S.tts.stop()}catch(e){}}
 
 /* ---------- SRS ---------- */
@@ -469,7 +477,10 @@ function vHome(){
 }
 function renderSettingsVoices(){
   const sel=$("#voiceSel");if(!sel)return;const cur=pickVoice();
-  if(getNT()&&!VOICES.length){sel.innerHTML=`<option>ফোনের English (UK) voice</option>`;return}
+  if(getNT()&&!VOICES.length){
+    loadNTV();
+    const en=NTALL.map((v,i)=>({v,i})).filter(x=>/^en/i.test(x.v.lang||"")).sort((a,b)=>(/GB/i.test(b.v.lang)-/GB/i.test(a.v.lang))||String(a.v.name).localeCompare(String(b.v.name)));
+    sel.innerHTML=`<option value="">Auto — ফোনের ডিফল্ট English (UK)</option>`+en.map(x=>`<option value="${esc(ntKey(x.v))}" ${S.meta.ntvoice===ntKey(x.v)?"selected":""}>${esc(x.v.name)} (${esc(x.v.lang)})</option>`).join("");return}
   if(!VOICES.length){sel.innerHTML=`<option>${S.tts?"Claude voice":"এই browser-এ voice পাওয়া যায়নি"}</option>`;return}
   const list=VOICES.slice().sort((a,b)=>(/GB/i.test(b.lang)-/GB/i.test(a.lang)));
   sel.innerHTML=list.map(v=>`<option value="${esc(v.name)}" ${cur&&cur.name===v.name?"selected":""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("");
@@ -729,7 +740,7 @@ document.addEventListener("input",e=>{
   if(t.dataset.act==="wsearch"){S.ui.wq=t.value;renderWordList()}
   if(t.dataset.act==="rate"){S.meta.rate=+t.value;const l=$("#rateLbl");if(l)l.textContent=t.value}
 });
-document.addEventListener("change",e=>{const t=e.target;if(t.dataset.act==="importFile"&&t.files&&t.files.length){(async()=>{for(const f of t.files)await importContent(f);t.value=""})();return}if(t.dataset.act==="rate")saveMeta();if(t.dataset.act==="voice"){S.meta.voice=t.value;saveMeta()}});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.act==="importFile"&&t.files&&t.files.length){(async()=>{for(const f of t.files)await importContent(f);t.value=""})();return}if(t.dataset.act==="rate")saveMeta();if(t.dataset.act==="voice"){if(getNT()&&!VOICES.length){S.meta.ntvoice=t.value}else S.meta.voice=t.value;saveMeta();speak("Hello! Is this voice okay for you?")}});
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b||b.tagName==="SELECT"||b.tagName==="INPUT"&&b.type!=="button")return;
   const a=b.dataset.act,c=S.ui.ln?cx():null;
