@@ -31,6 +31,18 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Bundle fonts into the app
+        run: |
+          npm install --no-save @fontsource-variable/newsreader @fontsource-variable/manrope @fontsource/hind-siliguri
+          mkdir -p www/fonts
+          pick(){ f=$(find "$1" -name "$2" | head -1); if [ -n "$f" ]; then cp "$f" "www/fonts/$3"; else echo "MISSING $2 in $1"; fi; }
+          pick node_modules/@fontsource-variable/newsreader '*latin-wght-normal.woff2' newsreader.woff2
+          pick node_modules/@fontsource-variable/newsreader '*latin-wght-italic.woff2' newsreader-italic.woff2
+          pick node_modules/@fontsource-variable/manrope '*latin-wght-normal.woff2' manrope.woff2
+          pick node_modules/@fontsource/hind-siliguri '*bengali-400-normal.woff2' hind-400.woff2
+          pick node_modules/@fontsource/hind-siliguri '*bengali-600-normal.woff2' hind-600.woff2
+          ls -la www/fonts
+
       - name: Add Android platform
         run: npx cap add android
 
