@@ -157,7 +157,7 @@ async function boot(){
   S.pool.forEach((p,i)=>S.idx[p[0]]=i);
   try{const r=await fetch("lessons.json");if(r.ok){const b=await r.json();if(b&&b.lessons&&Object.keys(b.lessons).length)S.bundle=b.lessons}}catch(e){}
   if(!S.bundle&&window.BUNDLE)S.bundle=window.BUNDLE;
-  setTimeout(()=>toast(getNT()?"App v6 ✓ ফোনের নিজের voice চালু":"App v6 · native voice পাওয়া যায়নি | Capacitor="+(typeof window.Capacitor)+" bridge="+(typeof window.androidBridge)),1200);
+  setTimeout(()=>toast(getNT()?"App v7 ✓ ফোনের নিজের voice চালু":"App v7 · native voice পাওয়া যায়নি | Capacitor="+(typeof window.Capacitor)+" bridge="+(typeof window.androidBridge)),1200);
   try{const r=await fetch("audio/index.json");if(r.ok){const a=await r.json();if(Array.isArray(a)&&a.length)CLIPS=new Set(a)}}catch(e){}
   S.meta=LS.get("meta")||newMeta();
   const mig=migrate();
@@ -451,9 +451,10 @@ function setTabs(){const f=$("#fab");if(f)f.hidden=S.view==="landing";$("#tabs")
 function render(){
   setTabs();const a=$("#app");
   const v=S.view;
-  a.innerHTML=v==="home"?vHome():v==="landing"?vLanding():v==="lessons"?vLessons():v==="lesson"?vLesson():v==="review"?vReview():v==="words"?vWords():vFluency();
+  a.innerHTML=v==="home"?vHome():v==="landing"?vLanding():v==="lessons"?vLessons():v==="lesson"?vLesson():v==="review"?vReview():v==="spell"?vSpell():v==="words"?vWords():vFluency();
   if(v==="home")renderSettingsVoices();
   if(v==="words")renderWordList();
+  if(v==="spell")spellAfter();
 }
 function ring(pct){const r=44,c=2*Math.PI*r;return `<svg width="110" height="110" viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--red)" stroke-width="12" stroke-linecap="${pct>0.005?"round":"butt"}" stroke-dasharray="${(c*pct).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 55 55)"/><text x="55" y="61" text-anchor="middle" font-size="20" font-weight="800" fill="var(--ink)">${Math.round(pct*100)}%</text></svg>`}
 function vHome(){
@@ -470,6 +471,7 @@ function vHome(){
   <button class="wide ${due?"":"pri"}" data-act="openLesson" data-n="${nextN}">${lessonLbl}</button><button class="wide ghost" style="margin-top:8px" data-act="tab" data-v="lessons">সব lesson দেখো (${doneCount()}/${NL()} শেষ)</button>
   ${!S.sample&&S.syncReady?`<p class="bn small mute">AI এখানে চালু নেই, তাই sentence আর passage তৈরি হবে না। claude.ai-তে sign in করে link খুললে সব পাবে।</p>`:""}</div>
   <div class="card"><p class="bn"><b>৩. Fluency drill</b> — জানা শব্দ দিয়ে দ্রুত বলা</p><button class="wide" data-act="tab" data-v="fluency">Drill শুরু</button></div>
+  <div class="card"><p class="bn"><b>৪. Spelling practice</b> — শুনে বা বাংলা দেখে বানান লেখো</p><button class="wide" data-act="spellOpen">শুরু করো</button></div>
   <div class="card stat"><div><b>${doneCount()}</b><span class="bn">Lesson শেষ</span></div><div><b>${k}</b><span class="bn">আগে থেকে জানা</span></div><div><b>${tomorrow}</b><span class="bn">কালকের review</span></div></div>
   <details class="card"><summary class="bn">Settings ও sync</summary>
   <p class="bn small">উচ্চারণের voice (British voice বাছো):</p><select id="voiceSel" data-act="voice"></select>
@@ -806,6 +808,99 @@ async function chatSend(){
   }
   S.ui.chatBusy=false;if(S.ui.chatMode==="chat")chatRender();
 }
+/* ---------- Spelling & writing practice (no AI) ---------- */
+function lcsFlags(a,b){ // a,b arrays; returns matched flags for each
+  const n=a.length,m=b.length,d=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)d[i][j]=a[i]===b[j]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
+  const fa=new Array(n).fill(false),fb=new Array(m).fill(false);let i=0,j=0;
+  while(i<n&&j<m){if(a[i]===b[j]){fa[i]=fb[j]=true;i++;j++}else if(d[i+1][j]>=d[i][j+1])i++;else j++}
+  return[fa,fb];
+}
+const spWords=t=>(String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9'’\s-]/g," ").replace(/’/g,"'").split(/\s+/).filter(Boolean));
+function spStat(w){S.meta.sp=S.meta.sp||{};return S.meta.sp[w]||(S.meta.sp[w]=[0,0])}
+async function spellStart(mode){
+  S.ui.sp={mode,loading:true,q:[],i:0,res:null,ok:0,bad:0,hint:false,miss:[]};render();
+  try{
+    const sp=S.meta.sp||{};
+    let words=Object.keys(S.prog).filter(w=>S.prog[w][0]==="l");
+    if(words.length<6){const n=nextLesson();const L=await getLesson("F"+n);if(L)words=words.concat(L.words.filter(w=>!words.includes(w)))}
+    words=words.map(w=>({w,s:((sp[w]||[0,0])[1]*3-(sp[w]||[0,0])[0]*.5)+Math.random()*2})).sort((a,b)=>b.s-a.s).map(x=>x.w);
+    const q=[];
+    for(const w of words){
+      if(q.length>=10)break;
+      const p=S.prog[w];let L=null;
+      try{L=await getLesson(p&&p[6]?p[6]:"F"+nextLesson())}catch(e){}
+      if(!L||!L.cards||!L.cards[w]){const n=nextLesson();const L2=await getLesson("F"+n);if(L2&&L2.cards&&L2.cards[w])L=L2}
+      const cd=L&&L.cards&&L.cards[w];if(!cd)continue;
+      if(mode==="sent"){const ex=(cd.ex||[]).filter(s=>spWords(s).length>=3&&spWords(s).length<=14);if(!ex.length)continue;q.push({w,cd,sent:ex[Math.floor(Math.random()*ex.length)]})}
+      else q.push({w,cd});
+    }
+    S.ui.sp.q=q;S.ui.sp.loading=false;
+  }catch(e){S.ui.sp.loading=false;S.ui.sp.q=[]}
+  render();
+}
+function vSpell(){
+  const sp=S.ui.sp;const st=S.meta.sp||{};
+  const weak=Object.keys(st).filter(w=>st[w][1]>st[w][0]).length;
+  if(!sp||!sp.mode){
+    return `<div class="row"><button class="ghost" data-act="tab" data-v="home" aria-label="ফিরে যাও">←</button><h1 class="grow" style="margin:0">Spelling practice</h1></div>
+    <p class="bn small mute">লেখার অভ্যাস না থাকলে বানান মনে থাকে না। প্রতিবার ১০টা শব্দ আসে। যেগুলোয় আগে ভুল হয়েছে সেগুলো আগে আসে।</p>
+    <div class="card"><p class="bn"><b>১. শুনে লেখো</b></p><p class="bn small mute">শব্দটা শুনে বানান লেখো।</p><button class="pri wide" data-act="spellStart" data-m="listen">শুরু করো</button></div>
+    <div class="card"><p class="bn"><b>২. বাংলা দেখে লেখো</b></p><p class="bn small mute">বাংলা মানে আর সংজ্ঞা দেখে English শব্দ লেখো।</p><button class="pri wide" data-act="spellStart" data-m="bn">শুরু করো</button></div>
+    <div class="card"><p class="bn"><b>৩. Sentence শুনে লেখো</b></p><p class="bn small mute">একটা পুরো sentence শুনে হুবহু লেখো।</p><button class="pri wide" data-act="spellStart" data-m="sent">শুরু করো</button></div>
+    ${weak?`<p class="bn small mute">দুর্বল শব্দ: ${weak}টা (এগুলো আগে আসবে)</p>`:""}`;
+  }
+  if(sp.loading)return `<div class="spin"></div>`;
+  if(!sp.q.length)return `<div class="card"><p class="bn">এখন practice করার মতো শব্দ নেই। আগে একটা lesson-এর শব্দ দেখো।</p><button class="wide" data-act="spellExit">← ফিরে যাও</button></div>`;
+  if(sp.i>=sp.q.length){
+    return `<h1>শেষ!</h1><div class="card" style="text-align:center"><p class="word">${sp.ok}/${sp.q.length}</p><p class="bn">${sp.ok===sp.q.length?"দারুণ! সব ঠিক।":sp.ok>=sp.q.length*.7?"ভালো হয়েছে।":"আরেকবার করলে আরও ভালো হবে।"}</p></div>
+    ${sp.miss.length?`<div class="card"><p class="bn small mute">যেগুলো ভুল হয়েছে:</p>${sp.miss.map(m=>`<p style="margin:6px 0"><button class="say" data-act="say" data-t="${esc(m.w)}">🔊</button> <b>${esc(m.w)}</b> <span class="bn mute">${esc(m.bn||"")}</span></p>`).join("")}</div>`:""}
+    <div class="grid2"><button class="pri" data-act="spellStart" data-m="${sp.mode}">আবার</button><button data-act="spellExit">মেনু</button></div>`;
+  }
+  const it=sp.q[sp.i];const res=sp.res;const w=it.w;const cd=it.cd;
+  const top=`<div class="row"><button class="ghost" data-act="spellExit" aria-label="বন্ধ করো">✕</button><p class="grow bn mute" style="margin:0;text-align:center">${sp.i+1} / ${sp.q.length}</p><span class="tag">${sp.ok} ✓</span></div>`;
+  let prompt="";
+  if(sp.mode==="listen")prompt=`<div class="card" style="text-align:center"><p class="bn small mute">শব্দটা শুনে লেখো</p><div class="row" style="justify-content:center;gap:10px"><button class="say" data-act="spellSay" style="font-size:28px;width:64px;height:64px">🔊</button><button data-act="spellSlow">🐢 ধীরে</button></div></div>`;
+  else if(sp.mode==="bn")prompt=`<div class="card"><p class="bn small mute">এই মানের English শব্দ লেখো</p><p class="bnmean" style="font-size:26px">${esc(cd.bn||"")}</p><p class="small">${esc(cd.def||"")}</p><button class="say" data-act="spellSay" aria-label="শোনো">🔊</button></div>`;
+  else prompt=`<div class="card" style="text-align:center"><p class="bn small mute">Sentence শুনে হুবহু লেখো</p><div class="row" style="justify-content:center;gap:10px"><button class="say" data-act="spellSay" style="font-size:28px;width:64px;height:64px">🔊</button><button data-act="spellSlow">🐢 ধীরে</button></div></div>`;
+  const hint=!res&&sp.mode!=="sent"?`<button class="ghost small" data-act="spellHint">${sp.hint?esc(w[0]+" "+"_ ".repeat(w.length-1)+"("+w.length+" অক্ষর)"):"💡 ইঙ্গিত"}</button>`:"";
+  const input=res?"":(sp.mode==="sent"
+    ?`<textarea id="spin" rows="3" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="এখানে লেখো"></textarea>`
+    :`<input id="spin" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="এখানে বানান লেখো" style="width:100%;font-size:22px">`);
+  let fb="";
+  if(res){
+    fb=`<div class="card" style="border-color:${res.ok?"var(--ok)":"var(--red)"}"><p class="bn"><b>${res.ok?"✓ ঠিক!":(res.part?"প্রায় ঠিক":"✗ ভুল")}</b></p>${res.html}
+    ${sp.mode==="sent"?"":`<p class="bn small mute" style="margin-top:8px">${esc(cd.bn||"")} · /${esc(cd.ipa||"")}/</p>`}</div>
+    <button class="pri wide" data-act="spellNext">${sp.i===sp.q.length-1?"ফলাফল দেখো":"পরের →"}</button>`;
+  }else fb=`<button class="pri wide" style="margin-top:10px" data-act="spellCheck">যাচাই করো</button>`;
+  return top+prompt+`<div style="margin:8px 0">${hint}</div>`+input+fb;
+}
+function spellSpeakNow(slow){const sp=S.ui.sp;if(!sp||!sp.q||sp.i>=sp.q.length)return;const it=sp.q[sp.i];speak(sp.mode==="sent"?it.sent:it.w,slow?.65:(sp.mode==="sent"?.9:.85))}
+function spellAfter(){
+  const sp=S.ui.sp;if(!sp||sp.loading||!sp.q||sp.i>=sp.q.length||sp.res)return;
+  const el=$("#spin");if(el)setTimeout(()=>{try{el.focus()}catch(e){}},50);
+  if(sp.mode!=="bn")setTimeout(()=>spellSpeakNow(false),250);
+}
+function spellCheck(){
+  const sp=S.ui.sp;const el=$("#spin");const typed=(el&&el.value||"").trim();if(!typed){toast("আগে কিছু লেখো।");return}
+  const it=sp.q[sp.i];let ok=false,part=false,html="";
+  if(sp.mode==="sent"){
+    const a=spWords(typed),b=spWords(it.sent);const [fa,fb]=lcsFlags(a,b);
+    const hit=fb.filter(Boolean).length;ok=hit===b.length&&a.length===b.length;part=!ok&&hit/b.length>=.8;
+    html=`<p class="small mute">সঠিক sentence:</p><p style="font-size:18px">${spRefHTML(it.sent,b,fb)}</p><p class="small mute">তোমার লেখা:</p><p>${spTypedHTML(typed,a,fa)}</p>`;
+    spStat(it.w)[ok?0:1]++;
+  }else{
+    const t=typed.toLowerCase(),c=it.w.toLowerCase();ok=t===c;
+    const [fa,fb]=lcsFlags([...t],[...c]);part=false;
+    html=ok?`<p style="font-size:26px;font-weight:700;color:var(--ok)">${esc(it.w)}</p>`
+      :`<p class="small mute">সঠিক বানান:</p><p style="font-size:26px;font-weight:700">${[...it.w].map((ch,i)=>`<span style="color:${fb[i]?"var(--ok)":"var(--red)"}">${esc(ch)}</span>`).join("")}</p><p class="small mute">তোমার লেখা:</p><p style="font-size:20px">${[...typed].map((ch,i)=>`<span style="${fa[i]?"":"color:var(--red);text-decoration:line-through"}">${esc(ch)}</span>`).join("")}</p>`;
+    spStat(it.w)[ok?0:1]++;
+  }
+  if(ok){sp.ok++;markDay("r",1)}else{sp.bad++;sp.miss.push({w:it.w,bn:it.cd.bn})}
+  sp.res={ok,part,html};saveMeta();render();
+}
+function spRefHTML(sentence,b,fb){let k=0;return sentence.split(/\s+/).map(tok=>{const ws=spWords(tok);if(!ws.length)return esc(tok);const hit=fb[k];k+=ws.length;return `<span style="color:${hit?"var(--ok)":"var(--red)"}">${esc(tok)}</span>`}).join(" ")}
+function spTypedHTML(typed,a,fa){let k=0;return typed.split(/\s+/).map(tok=>{const ws=spWords(tok);if(!ws.length)return esc(tok);const hit=fa[k];k+=ws.length;return `<span style="${hit?"":"color:var(--red);text-decoration:line-through"}">${esc(tok)}</span>`}).join(" ")}
 function sheet(html){closeSheet();const d=document.createElement("div");d.className="sheet";d.id="sheet";d.innerHTML=`<div role="dialog" aria-modal="true">${html}</div>`;d.addEventListener("click",e=>{if(e.target===d)closeSheet()});document.body.appendChild(d)}
 function closeSheet(){const s=$("#sheet");if(s)s.remove()}
 
@@ -858,6 +953,7 @@ async function playSeq(list,gapFactor,off=0){
     if(gapFactor&&S.ui.playTok===token)await new Promise(r=>setTimeout(r,Math.max(1200,(Date.now()-t0)*gapFactor)));
   }
 }
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target&&e.target.id==="spin"&&e.target.tagName==="INPUT"){e.preventDefault();spellCheck()}});
 document.addEventListener("input",e=>{
   const t=e.target;
   if(t.id==="ans")keepDraft(t);
@@ -884,6 +980,14 @@ document.addEventListener("click",e=>{
   case"landingGo":S.meta.intro=true;saveMeta();S.view="home";render();scrollTo(0,0);break;
   case"about":S.view="landing";render();scrollTo(0,0);break;
   case"say":speak(b.dataset.t);break;
+  case"spellOpen":S.ui.sp=null;S.view="spell";render();scrollTo(0,0);break;
+  case"spellStart":spellStart(b.dataset.m);break;
+  case"spellExit":stopSpeak();S.ui.sp=null;S.view="spell";render();scrollTo(0,0);break;
+  case"spellSay":spellSpeakNow(false);break;
+  case"spellSlow":spellSpeakNow(true);break;
+  case"spellHint":S.ui.sp.hint=true;{const v=($("#spin")||{}).value||"";render();const e=$("#spin");if(e)e.value=v}break;
+  case"spellCheck":spellCheck();break;
+  case"spellNext":stopSpeak();S.ui.sp.i++;S.ui.sp.res=null;S.ui.sp.hint=false;render();scrollTo(0,0);break;
   case"chatOpen":chatOpen();break;
   case"chatClose":closeSheet();break;
   case"chatBack":S.ui.chatMode="chat";chatRender();break;
