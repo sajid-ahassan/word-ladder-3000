@@ -29,6 +29,17 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Allow the app to find the phone's text-to-speech engine
+        run: |
+          python3 - <<'PY'
+          p="android/app/src/main/AndroidManifest.xml"
+          s=open(p).read()
+          if "TTS_SERVICE" not in s:
+              s=s.replace("</manifest>","    <queries>\n        <intent>\n            <action android:name=\"android.intent.action.TTS_SERVICE\" />\n        </intent>\n    </queries>\n</manifest>")
+              open(p,"w").write(s)
+          print(s)
+          PY
+
       - name: Sync web files
         run: npx cap sync android
 

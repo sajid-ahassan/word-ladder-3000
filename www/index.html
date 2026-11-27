@@ -224,7 +224,7 @@ function speakFallback(text,r,res){
   {
     if(NT){
       NT.stop().catch(()=>{}).then(()=>NT.speak({text,lang:"en-GB",rate:Math.max(.5,Math.min(1.5,r)),pitch:1,volume:1,category:"playback"}))
-        .then(()=>res(true)).catch(()=>{toast("ফোনে English voice পাওয়া যায়নি। Settings → Text-to-speech থেকে Google voice ঠিক করো।");res(false)});
+        .then(()=>res(true)).catch(e=>{toast("Voice error: "+((e&&(e.message||e.errorMessage))||e)+" — Settings → Text-to-speech এ Google voice ঠিক করো।");res(false)});
       return;
     }
     if("speechSynthesis" in window&&(VOICES.length||speechSynthesis.getVoices().length)){
