@@ -130,6 +130,15 @@ def main():
         print("(using default settings)", e)
         k = Kokoro(model_path, voices_path)
     ff = encoder()
+    if "--sample" in sys.argv:
+        sd = os.path.join(HERE, "samples"); os.makedirs(sd, exist_ok=True)
+        line = "Right, so I reckon we should grab a coffee, have a proper chat, and sort the whole thing out. Cheers, mate."
+        for v in ["bf_emma", "bm_george", "bm_lewis", "bm_fable"]:
+            smp, sr = k.create(line, voice=v, speed=0.95, lang="en-gb")
+            write_ogg(ff, smp, sr, os.path.join(sd, v + ".ogg"))
+            print("made", v, flush=True)
+        print("DONE. Open the folder:", sd)
+        return
     done, t0, made = [], time.time(), 0
     def save_index():
         pass

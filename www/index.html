@@ -84,6 +84,9 @@ nav.tabs button.on{color:var(--red)}
 nav.tabs svg{width:22px;height:22px}
 .top{display:flex;align-items:center;gap:8px}
 .top button{min-height:44px;padding:8px 12px}
+.fab{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px;z-index:6;box-shadow:0 2px 10px rgba(0,0,0,.35);padding:0;min-height:0}
+.cq{background:var(--red);color:#fff;border-radius:14px 14px 4px 14px;padding:8px 12px;margin:8px 0 4px auto;max-width:88%;width:fit-content}
+.ca{background:var(--card);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 12px;margin:4px 0;max-width:94%;line-height:1.5}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:9}
 .sheet>div{background:var(--bg);width:100%;max-width:560px;max-height:85vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:10;font-size:15px;max-width:90vw}
@@ -97,6 +100,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 </head>
 <body>
 <main id="app"><div class="spin"></div><p class="mute bn" style="text-align:center">লোড হচ্ছে…</p></main>
+<button id="fab" class="fab" data-act="chatOpen" aria-label="AI-কে জিজ্ঞেস করো" hidden>💬</button>
 <nav class="tabs" id="tabs" hidden><div>
 <button data-act="tab" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="bn">হোম</span></button>
 <button data-act="tab" data-v="lessons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span>Lessons</span></button>
@@ -153,7 +157,7 @@ async function boot(){
   S.pool.forEach((p,i)=>S.idx[p[0]]=i);
   try{const r=await fetch("lessons.json");if(r.ok){const b=await r.json();if(b&&b.lessons&&Object.keys(b.lessons).length)S.bundle=b.lessons}}catch(e){}
   if(!S.bundle&&window.BUNDLE)S.bundle=window.BUNDLE;
-  setTimeout(()=>toast(getNT()?"App v5 ✓ ফোনের নিজের voice চালু":"App v5 · native voice পাওয়া যায়নি | Capacitor="+(typeof window.Capacitor)+" bridge="+(typeof window.androidBridge)),1200);
+  setTimeout(()=>toast(getNT()?"App v6 ✓ ফোনের নিজের voice চালু":"App v6 · native voice পাওয়া যায়নি | Capacitor="+(typeof window.Capacitor)+" bridge="+(typeof window.androidBridge)),1200);
   try{const r=await fetch("audio/index.json");if(r.ok){const a=await r.json();if(Array.isArray(a)&&a.length)CLIPS=new Set(a)}}catch(e){}
   S.meta=LS.get("meta")||newMeta();
   const mig=migrate();
@@ -443,7 +447,7 @@ function finishLesson(){
 }
 
 /* ---------- render ---------- */
-function setTabs(){$("#tabs").hidden=["lesson","landing"].includes(S.view);document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.view))}
+function setTabs(){const f=$("#fab");if(f)f.hidden=S.view==="landing";$("#tabs").hidden=["lesson","landing"].includes(S.view);document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.view))}
 function render(){
   setTabs();const a=$("#app");
   const v=S.view;
@@ -470,7 +474,7 @@ function vHome(){
   <details class="card"><summary class="bn">Settings ও sync</summary>
   <p class="bn small">উচ্চারণের voice (British voice বাছো):</p><select id="voiceSel" data-act="voice"></select>
   <p class="bn small" style="margin-top:12px">গতি: <b id="rateLbl">${S.meta.rate}</b></p><input type="range" min="0.7" max="1.2" step="0.05" value="${S.meta.rate}" data-act="rate">
-  <div class="row" style="margin-top:10px"><button data-act="testVoice">🔊 শুনে দেখো</button></div>
+  <div class="row" style="margin-top:10px"><button data-act="testVoice">🔊 শুনে দেখো</button><button data-act="chatOpen">💬 AI সহায়ক</button></div>
   <p class="bn small mute" style="margin-top:12px">${S.db&&S.uid?"✓ Progress তোমার Claude account-এ sync হচ্ছে। Phone আর PC-তে একই।":"Progress শুধু এই device-এ save হচ্ছে।"}</p>
   <div class="row"><button data-act="export">Progress copy করো</button><button data-act="importOpen">Progress বসাও</button></div>
   </details>`;
@@ -682,6 +686,126 @@ async function openWord(w){
   ${ln?`<button class="wide sec" style="margin-top:8px" data-act="openLesson" data-n="${ln}">Lesson ${ln} খোলো</button>`:""}
   <button class="wide" style="margin-top:8px" data-act="closeSheet">বন্ধ করো</button>`);
 }
+/* ---------- AI helper (OpenRouter) + chat history (IndexedDB) ---------- */
+const CDB={db:null,
+  open(){return new Promise((res,rej)=>{if(this.db)return res(this.db);try{const r=indexedDB.open("wl3k_chat",1);r.onupgradeneeded=()=>{r.result.createObjectStore("ex",{keyPath:"id",autoIncrement:true})};r.onsuccess=()=>{this.db=r.result;res(this.db)};r.onerror=()=>rej(r.error)}catch(e){rej(e)}})},
+  async tx(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction("ex",mode);const rq=fn(t.objectStore("ex"));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error)})},
+  add(o){return this.tx("readwrite",s=>s.add(o))},
+  all(){return this.tx("readonly",s=>s.getAll()).then(a=>a||[])},
+  del(id){return this.tx("readwrite",s=>s.delete(id))},
+  clear(){return this.tx("readwrite",s=>s.clear())}};
+const ORCFG=()=>LS.get("or")||{};
+let ORMODELS=null;
+async function orList(force){
+  const c=LS.get("ormodels");
+  if(!force&&c&&Date.now()-c.t<432e6&&c.list&&c.list.length)return c.list;
+  const r=await fetch("https://openrouter.ai/api/v1/models");
+  if(!r.ok)throw new Error("model list "+r.status);
+  const j=await r.json();
+  const tiny=/(?:^|[-_/ ])(?:0?\.\d+|[1-4](?:\.\d)?)b(?:[-_:/]|$)/i;
+  const list=(j.data||[]).filter(m=>{
+    const a=m.architecture||{};const o=a.output_modalities||["text"],i=a.input_modalities||["text"];
+    const p=m.pricing||{};const pr=(+p.prompt)+(+p.completion);
+    return o.length===1&&o[0]==="text"&&i.includes("text")&&(m.context_length||0)>=16000&&isFinite(pr)&&pr>=0&&!tiny.test(m.id)&&!/embed|moderation|guard|safeguard/i.test(m.id)
+  }).map(m=>({id:m.id,price:(+m.pricing.prompt)+(+m.pricing.completion),ctx:m.context_length,free:/:free$/.test(m.id)||((+m.pricing.prompt)+(+m.pricing.completion))===0}))
+    .sort((a,b)=>a.price-b.price||b.ctx-a.ctx).slice(0,30);
+  LS.set("ormodels",{t:Date.now(),list});return list;
+}
+async function orChat(msgs){
+  const cfg=ORCFG();if(!cfg.key)throw Object.assign(new Error("nokey"),{code:"nokey"});
+  let cand;
+  if(cfg.model)cand=[cfg.model];
+  else{const l=await orList();cand=l.slice(0,5).map(m=>m.id)}
+  let last=null;
+  for(const model of cand){
+    const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),45000);
+    try{
+      const r=await fetch("https://openrouter.ai/api/v1/chat/completions",{method:"POST",signal:ac.signal,
+        headers:{"Authorization":"Bearer "+cfg.key,"Content-Type":"application/json","HTTP-Referer":"https://wordladder.app","X-Title":"Word Ladder 3000"},
+        body:JSON.stringify({model,messages:msgs,max_tokens:500,temperature:.5})});
+      clearTimeout(tm);
+      if(r.status===401||r.status===403)throw Object.assign(new Error("key"),{code:"badkey"});
+      const j=await r.json().catch(()=>({}));
+      const t=j.choices&&j.choices[0]&&j.choices[0].message&&String(j.choices[0].message.content||"").trim();
+      if(r.ok&&t)return{text:t,model};
+      last=new Error((j.error&&(j.error.message||j.error.code))||("HTTP "+r.status));last.status=r.status;
+    }catch(e){clearTimeout(tm);if(e.code==="badkey")throw e;last=e}
+  }
+  throw last||new Error("failed");
+}
+function chatSystem(ctx){
+  let s="You are a friendly English tutor for a Bangladeshi student who is preparing for IELTS and a UK master's degree. Reply mostly in simple Bangla (Bengali script) with English words, examples and technical terms kept in English. Use short sentences and simple words. Teach British English. Keep the answer under 120 words and give one or two short example sentences when useful. If the question is not about English or study, still answer briefly and kindly.";
+  if(ctx&&ctx.w)s+=" The learner is currently studying the word \""+ctx.w+"\""+(ctx.bn?" (Bangla meaning: "+ctx.bn+")":"")+(ctx.def?", meaning: "+ctx.def:"")+". Treat questions as being about this word unless they clearly say otherwise.";
+  return s;
+}
+function chatCtx(){
+  try{if(S.view==="lesson"&&S.ui.ln){const c=cx();const L=S.lessons["F"+S.ui.ln];if(L&&c&&c.s==="learn"){const w=L.words[Math.min(c.i||0,L.words.length-1)];const cd=L.cards[w]||{};return{w,bn:cd.bn,def:cd.def}}}}catch(e){}
+  return null;
+}
+function mdLite(t){return esc(t).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>")}
+function chatMsgsHTML(){
+  const cm=S.ui.cm||[];
+  if(!cm.length)return `<p class="bn small mute" style="margin:6px 0">যেকোনো প্রশ্ন করো। যেমন: "এই শব্দ কখন বলব?", "affect আর effect-এর পার্থক্য কী?"। আমি শেষ ৩টা প্রশ্ন-উত্তর মনে রাখি।</p>`;
+  return cm.map(m=>`<div class="cq bn">${esc(m.q)}</div><div class="ca">${m.a==null?(m.err?`<span style="color:var(--red)">${esc(m.err)}</span>`:`<span class="mute">লিখছে…</span>`):mdLite(m.a)}${m.model?`<div class="mute small" style="margin-top:4px">${esc(m.model)}</div>`:""}</div>`).join("");
+}
+function chatOpen(){
+  S.ui.chatMode=ORCFG().key?"chat":"set";S.ui.cm=S.ui.cm||[];S.ui.chatCtx=chatCtx();chatRender();
+}
+function chatRender(){
+  const m=S.ui.chatMode;let h="";
+  const head=(t,btns)=>`<div class="row" style="margin-bottom:8px"><b class="bn grow" style="font-size:18px">${t}</b>${btns}</div>`;
+  if(m==="chat"){
+    const cx_=S.ui.chatCtx;
+    h=head("💬 জিজ্ঞেস করো",`<button class="small ghost" data-act="chatHist">ইতিহাস</button><button class="small ghost" data-act="chatSet">⚙️</button><button class="small ghost" data-act="chatClose">✕</button>`)
+     +(cx_?`<p class="small"><span class="tag red">শব্দ: ${esc(cx_.w)}</span> <button class="small ghost" data-act="chatNoCtx">বাদ দাও</button></p>`:"")
+     +`<div id="cmsgs" style="max-height:42vh;overflow:auto">${chatMsgsHTML()}</div>
+     <textarea id="cq" rows="2" placeholder="প্রশ্ন লেখো (বাংলা বা English)" style="width:100%;margin-top:8px"></textarea>
+     <button class="pri wide" style="margin-top:6px" data-act="chatSend">পাঠাও</button>`;
+  }else if(m==="hist"){
+    h=head("📜 ইতিহাস",`<button class="small ghost" data-act="chatBack">← ফিরে যাও</button><button class="small ghost" data-act="chatClose">✕</button>`)
+     +`<input id="hq" type="search" placeholder="খোঁজো" style="width:100%" data-act="histSearch"><div id="hlist"></div><button class="wide ghost" style="margin-top:10px" data-act="chatClear">সব ইতিহাস মুছে ফেলো</button>`;
+  }else{
+    const cfg=ORCFG();
+    h=head("⚙️ AI settings",ORCFG().key?`<button class="small ghost" data-act="chatBack">← ফিরে যাও</button><button class="small ghost" data-act="chatClose">✕</button>`:`<button class="small ghost" data-act="chatClose">✕</button>`)
+     +`<p class="bn small">এই feature-এর জন্য OpenRouter-এর একটা key লাগে। একবারই বসাতে হবে:</p>
+     <ol class="bn small" style="padding-left:18px"><li>Chrome-এ <b>openrouter.ai</b> খুলে sign up করো।</li><li><b>Keys</b> থেকে <b>Create Key</b> চাপো, তারপর key-টা copy করো।</li><li>নিচের ঘরে paste করে Save চাপো।</li></ol>
+     <input id="orkey" type="password" placeholder="sk-or-..." value="${esc(cfg.key||"")}" style="width:100%" autocomplete="off">
+     <p class="bn small" style="margin-top:10px">Model:</p><select id="ormodel" style="width:100%"><option value="">Auto — সবচেয়ে সস্তা, নিজে বেছে নেবে</option>${(LS.get("ormodels")||{list:[]}).list.map(x=>`<option value="${esc(x.id)}" ${cfg.model===x.id?"selected":""}>${esc(x.id)} ${x.free?"(free)":"($"+(x.price*1e6).toFixed(2)+"/M)"}</option>`).join("")}</select>
+     <div class="row" style="margin-top:8px"><button data-act="orRefresh">Model list আনো</button><button class="pri" data-act="orSave">Save</button></div>
+     <p class="bn small mute" style="margin-top:8px">Key শুধু এই ফোনেই থাকে, কোথাও পাঠানো হয় না। Free model-এ দিনে সীমিত প্রশ্ন করা যায়। কাজ না করলে openrouter.ai/settings/privacy-তে free model-এর অনুমতি চালু আছে কি না দেখো।</p>`;
+  }
+  const sh=$("#sheet");
+  if(sh){sh.firstElementChild.innerHTML=h}else sheet(h);
+  if(m==="hist")chatHistList("");
+  const box=$("#cmsgs");if(box)box.scrollTop=box.scrollHeight;
+}
+async function chatHistList(q){
+  const el=$("#hlist");if(!el)return;
+  let all=[];try{all=await CDB.all()}catch(e){}
+  all=all.slice().reverse();
+  if(q){const s=q.toLowerCase();all=all.filter(x=>(x.q+" "+x.a+" "+(x.ctx||"")).toLowerCase().includes(s))}
+  el.innerHTML=all.length?all.map(x=>`<details class="card" style="margin:8px 0"><summary class="bn small">${x.ctx?`<span class="tag">${esc(x.ctx)}</span> `:""}${esc(x.q.slice(0,70))}<span class="mute"> · ${new Date(x.ts).toLocaleDateString()}</span></summary><div class="ca">${mdLite(x.a)}</div><p class="mute small">${esc(x.model||"")}</p><button class="small ghost" data-act="chatDel" data-id="${x.id}">মুছো</button></details>`).join(""):`<p class="bn small mute">এখনও কিছু নেই।</p>`;
+}
+async function chatSend(){
+  const ta=$("#cq");const q=(ta&&ta.value||"").trim();if(!q)return;
+  if(S.ui.chatBusy)return;S.ui.chatBusy=true;
+  const item={q,a:null};S.ui.cm.push(item);if(S.ui.cm.length>20)S.ui.cm.shift();
+  chatRender();
+  try{
+    let past=[];try{past=(await CDB.all()).slice(-3)}catch(e){}
+    const msgs=[{role:"system",content:chatSystem(S.ui.chatCtx)}];
+    for(const h of past){msgs.push({role:"user",content:h.q},{role:"assistant",content:h.a})}
+    msgs.push({role:"user",content:q});
+    const r=await orChat(msgs);
+    item.a=r.text;item.model=r.model;
+    try{await CDB.add({ts:Date.now(),ctx:S.ui.chatCtx&&S.ui.chatCtx.w||"",q,a:r.text,model:r.model})}catch(e){}
+  }catch(e){
+    item.a=null;
+    item.err=e.code==="badkey"?"Key ঠিক না। ⚙️ থেকে আবার বসাও।":e.code==="nokey"?"আগে key বসাও।":e.status===402?"Credit নেই। Free model বাছো বা OpenRouter-এ credit দাও।":e.name==="AbortError"?"সময় শেষ। আবার চেষ্টা করো।":("Error: "+(e.message||e));
+    if(e.code==="nokey"||e.code==="badkey"){S.ui.chatBusy=false;S.ui.cm.pop();S.ui.chatMode="set";chatRender();toast(item.err);return}
+  }
+  S.ui.chatBusy=false;if(S.ui.chatMode==="chat")chatRender();
+}
 function sheet(html){closeSheet();const d=document.createElement("div");d.className="sheet";d.id="sheet";d.innerHTML=`<div role="dialog" aria-modal="true">${html}</div>`;d.addEventListener("click",e=>{if(e.target===d)closeSheet()});document.body.appendChild(d)}
 function closeSheet(){const s=$("#sheet");if(s)s.remove()}
 
@@ -737,6 +861,7 @@ async function playSeq(list,gapFactor,off=0){
 document.addEventListener("input",e=>{
   const t=e.target;
   if(t.id==="ans")keepDraft(t);
+  if(t.dataset.act==="histSearch")chatHistList(t.value);
   if(t.dataset.act==="wsearch"){S.ui.wq=t.value;renderWordList()}
   if(t.dataset.act==="rate"){S.meta.rate=+t.value;const l=$("#rateLbl");if(l)l.textContent=t.value}
 });
@@ -759,6 +884,17 @@ document.addEventListener("click",e=>{
   case"landingGo":S.meta.intro=true;saveMeta();S.view="home";render();scrollTo(0,0);break;
   case"about":S.view="landing";render();scrollTo(0,0);break;
   case"say":speak(b.dataset.t);break;
+  case"chatOpen":chatOpen();break;
+  case"chatClose":closeSheet();break;
+  case"chatBack":S.ui.chatMode="chat";chatRender();break;
+  case"chatHist":S.ui.chatMode="hist";chatRender();break;
+  case"chatSet":S.ui.chatMode="set";chatRender();break;
+  case"chatNoCtx":S.ui.chatCtx=null;chatRender();break;
+  case"chatSend":chatSend();break;
+  case"chatDel":CDB.del(+b.dataset.id).then(()=>chatHistList(($("#hq")||{}).value||""));break;
+  case"chatClear":if(confirm("সব chat ইতিহাস মুছে যাবে। ঠিক আছে?"))CDB.clear().then(()=>{S.ui.cm=[];chatHistList("")});break;
+  case"orSave":{const k=($("#orkey").value||"").trim(),m=$("#ormodel").value;if(!k){toast("Key লেখো।");break}LS.set("or",{key:k,model:m});toast("Save হয়েছে।");S.ui.chatMode="chat";chatRender();break}
+  case"orRefresh":orList(true).then(()=>{const k=($("#orkey")||{}).value,m=($("#ormodel")||{}).value;const c=ORCFG();LS.set("or",{key:k||c.key||"",model:m||c.model||""});chatRender();toast("Model list এসেছে।")}).catch(e=>toast("Model list আনা যায়নি: "+e.message));break;
   case"stop":S.ui.playTok=(S.ui.playTok||0)+1;stopSpeak();break;
   case"testVoice":speak("Hello! I reckon you're making brilliant progress with your English.");break;
   case"gen":generate(c.n);break;

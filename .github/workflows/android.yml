@@ -23,6 +23,11 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Use a fixed signing key so updates install over the old app
+        run: |
+          mkdir -p ~/.android
+          cp signing/debug.keystore ~/.android/debug.keystore
+
       - name: Install dependencies
         run: npm install
 
