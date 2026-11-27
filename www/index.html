@@ -41,12 +41,13 @@ LAYOUT: one column, max 560px; hero first, then a 2x2 grid of practice tiles; tr
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:400 16px/1.6 var(--sans),"Hind Siliguri";overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
-.bn{font-family:"Hind Siliguri",var(--sans),sans-serif}
+.bn{font-family:var(--sans),"Hind Siliguri",sans-serif}
+.bnf{font-family:"Hind Siliguri",var(--sans),sans-serif}
 #app{max-width:560px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 20px calc(104px + env(safe-area-inset-bottom))}
 h1{font:500 32px/1.12 var(--serif);letter-spacing:-.015em;margin:6px 0 6px;text-wrap:balance}
-h1.bn{font-family:"Hind Siliguri",var(--serif);font-weight:600;letter-spacing:0;line-height:1.25}
+h1.bn{font-family:var(--serif),"Hind Siliguri"}
 h2{font:600 21px/1.25 var(--serif);letter-spacing:-.01em;margin:26px 0 10px}
-h2.bn{font-family:"Hind Siliguri",var(--serif)}
+h2.bn{font-family:var(--serif),"Hind Siliguri"}
 p{margin:6px 0}
 b{font-weight:700}
 .mute{color:var(--mute)}.small{font-size:14px;line-height:1.5}
@@ -185,13 +186,13 @@ hr{border:0;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
-<main id="app"><div class="spin"></div><p class="mute bn" style="text-align:center">লোড হচ্ছে…</p></main>
-<button id="fab" class="fab" data-act="chatOpen" aria-label="AI-কে জিজ্ঞেস করো" hidden>💬</button>
+<main id="app"><div class="spin"></div><p class="mute bn" style="text-align:center">Loading…</p></main>
+<button id="fab" class="fab" data-act="chatOpen" aria-label="Ask AI" hidden>💬</button>
 <nav class="tabs" id="tabs" hidden><div>
-<button data-act="tab" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="bn">হোম</span></button>
+<button data-act="tab" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="bn">Home</span></button>
 <button data-act="tab" data-v="lessons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span>Lessons</span></button>
 <button data-act="tab" data-v="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h12a2 2 0 0 1 2 2v12M8 8h12v12H8z"/></svg><span>Review</span></button>
-<button data-act="tab" data-v="words"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="bn">শব্দ</span></button>
+<button data-act="tab" data-v="words"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="bn">Words</span></button>
 <button data-act="tab" data-v="fluency"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Fluency</span></button>
 </div></nav>
 <script>
@@ -199,7 +200,7 @@ hr{border:0;border-top:1px solid var(--line)}
 const GOAL=3000, PER=15;
 const CHUNKS=[["on the other hand","অন্যদিকে"],["to be honest","সত্যি বলতে"],["as far as I know","আমি যতদূর জানি"],["in my opinion","আমার মতে"],["it depends on","এটা ...-এর ওপর নির্ভর করে"],["come up with","(আইডিয়া/সমাধান) বের করা"],["figure out","বুঝে ফেলা, সমাধান বের করা"],["look forward to","আগ্রহ নিয়ে অপেক্ষা করা"],["get used to","অভ্যস্ত হওয়া"],["take part in","অংশ নেওয়া"],["make a decision","সিদ্ধান্ত নেওয়া"],["make sure","নিশ্চিত হওয়া"],["end up","শেষ পর্যন্ত (কোথাও) গিয়ে দাঁড়ানো"],["run out of","ফুরিয়ে যাওয়া"],["put off","পিছিয়ে দেওয়া"],["carry on","চালিয়ে যাওয়া"],["deal with","সামলানো"],["find out","জানতে পারা"],["give up","হাল ছেড়ে দেওয়া"],["turn out","শেষে দেখা যাওয়া"],["set up","চালু বা প্রস্তুত করা"],["point out","উল্লেখ করা, দেখিয়ে দেওয়া"],["the thing is","আসল কথা হলো"],["I'd rather","আমি বরং ... করতে চাই"],["it's worth doing","করার মতো মূল্য আছে"],["as a result","ফলে"],["in addition","এছাড়াও"],["for instance","যেমন"],["although","যদিও"],["whereas","অথচ, যেখানে"],["in terms of","...-এর দিক থেকে"],["when it comes to","...-এর ব্যাপারে"],["to some extent","কিছুটা"],["a great deal of","প্রচুর"],["on a regular basis","নিয়মিত"],["at the end of the day","শেষ পর্যন্ত, আসলে"],["by the way","ভালো কথা"],["I see what you mean","বুঝতে পারছি তুমি কী বলছ"],["that makes sense","বোঝা যাচ্ছে, যুক্তিসঙ্গত"],["fair enough","ঠিক আছে, মেনে নিলাম"],["no worries","কোনো সমস্যা নেই"],["I reckon","আমার মনে হয়"],["cheers","ধন্যবাদ (ঘরোয়া)"],["could you possibly…?","আপনি কি দয়া করে… পারবেন?"],["would you mind …ing?","… করতে আপনার আপত্তি আছে?"],["I was wondering if","আমি ভাবছিলাম যদি…"],["let me think","একটু ভাবি"],["what I mean is","আমি যা বলতে চাইছি তা হলো"],["it's not a big deal","বড় কোনো ব্যাপার না"],["keep in touch","যোগাযোগ রাখা"],["catch up with","খবরাখবর নেওয়া"],["in the long run","দীর্ঘমেয়াদে"],["sooner or later","আগে বা পরে"],["as long as","যতক্ষণ, যদি"],["in case","যদি দরকার পড়ে সেজন্য"],["make progress","উন্নতি করা"],["pay attention to","মনোযোগ দেওয়া"],["take advantage of","সুযোগ কাজে লাগানো"],["have a look","একবার দেখা"]];
 const PROMPTS=["Describe your hometown.","Tell me about your daily routine.","Describe a person who has influenced you.","Talk about a skill you want to learn.","Describe a memorable trip.","What do you do in your free time?","Describe your favourite food and how it is made.","Talk about a challenge you overcame.","Describe a place you would like to visit in the UK.","Talk about your studies and why you chose them.","Describe a useful app on your phone.","Do you prefer living in a city or the countryside? Why?","Describe a time you helped someone.","Talk about a festival in Bangladesh.","Describe a book or film you enjoyed.","How has technology changed the way people study?","Describe your ideal job.","Talk about a time you were late.","Describe a gift you gave someone.","What are the advantages of studying abroad?","Describe a game you enjoy playing.","Talk about the weather where you live.","Describe a shop you often visit.","What makes a good teacher?","Describe a time you made a difficult decision.","Should university education be free?","Describe your best friend.","Talk about how you stay healthy.","Describe a project you are proud of.","What will you miss most about home if you live abroad?"];
-const TYPE_BN={conversation:"কথোপকথন",story:"গল্প",ielts:"IELTS উত্তর"};
+const TYPE_BN={conversation:"Conversation",story:"Story",ielts:"IELTS answer"};
 
 const S={pool:[],idx:{},prog:{},meta:null,lessons:{},view:"home",db:null,uid:null,sample:null,tts:null,dict:null,ui:{}};
 const $=s=>document.querySelector(s);
@@ -219,7 +220,7 @@ async function flush(name){
   const body=pend[name];delete pend[name];busy[name]=true;
   try{await ref.set(body)}catch(e){
     if(e&&e.code==="unavailable"){pend[name]=pend[name]||body;setTimeout(()=>flush(name),1500+Math.random()*1500)}
-    else if(e&&e.code==="quota_exceeded")toast("Sync জায়গা ভরে গেছে। Progress শুধু এই device-এ save হচ্ছে।");
+    else if(e&&e.code==="quota_exceeded")toast("Sync storage is full. Progress is saved on this device only.");
   }finally{busy[name]=false;if(name in pend)flush(name)}
 }
 function save(name,body){LS.set(name,body);if(S.db&&S.uid){pend[name]=body;clearTimeout(timers[name]);timers[name]=setTimeout(()=>flush(name),1200)}}
@@ -244,7 +245,7 @@ async function boot(){
   S.pool.forEach((p,i)=>S.idx[p[0]]=i);
   try{const r=await fetch("lessons.json");if(r.ok){const b=await r.json();if(b&&b.lessons&&Object.keys(b.lessons).length)S.bundle=b.lessons}}catch(e){}
   if(!S.bundle&&window.BUNDLE)S.bundle=window.BUNDLE;
-  setTimeout(()=>{if(!getNT()&&window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())toast("ফোনের voice পাওয়া যায়নি। Settings → Text-to-speech দেখো।")},1500);
+  setTimeout(()=>{if(!getNT()&&window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())toast("No phone voice found. Check Settings → Text-to-speech.")},1500);
   try{const r=await fetch("audio/index.json");if(r.ok){const a=await r.json();if(Array.isArray(a)&&a.length)CLIPS=new Set(a)}}catch(e){}
   S.meta=LS.get("meta")||newMeta();
   const mig=migrate();
@@ -268,7 +269,7 @@ async function boot(){
 }
 async function pull(){
   const col=S.db.collection("data/users/"+S.uid);
-  let timedOut=false;const tm=setTimeout(()=>{timedOut=true;toast("Sync ধীর চলছে, এই device-এর data দেখাচ্ছি")},10000);
+  let timedOut=false;const tm=setTimeout(()=>{timedOut=true;toast("Sync is slow. Showing data from this device.")},10000);
   try{
     const m=await col.doc("meta").get();clearTimeout(tm);
     const rm=m.exists?m.data():null;
@@ -327,14 +328,14 @@ function speakFallback(text,r,res){
   {
     if(getNT()){
       NT.stop().catch(()=>{}).then(()=>NT.speak(ntOpts(text,r)))
-        .then(()=>res(true)).catch(e=>{toast("Voice error: "+((e&&(e.message||e.errorMessage))||e)+" — Settings → Text-to-speech এ Google voice ঠিক করো।");res(false)});
+        .then(()=>res(true)).catch(e=>{toast("Voice error: "+((e&&(e.message||e.errorMessage))||e)+" — Fix the Google voice in Settings → Text-to-speech.");res(false)});
       return;
     }
     if("speechSynthesis" in window&&(VOICES.length||speechSynthesis.getVoices().length)){
       try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-GB";u.rate=r;u.onend=()=>res(true);u.onerror=()=>res(false);speechSynthesis.speak(u);return}catch(e){}
     }
     if(S.tts){S.tts.speak(text,{language:"en",rate:Math.max(.7,Math.min(1.5,r))}).then(()=>res(true)).catch(()=>res(false));return}
-    toast("এই browser-এ audio নেই। Chrome বা Safari-তে link খোলো।");res(false);
+    toast("No audio in this browser. Open the link in Chrome or Safari.");res(false);
   }
 }
 function ntOpts(text,r){
@@ -453,15 +454,15 @@ function markGen(L){S.meta.gen=S.meta.gen||{};if(complete(L))S.meta.gen[L.n]=1;e
 const genCount=()=>S.bundle?Object.keys(S.bundle).length:Object.keys(S.meta.gen||{}).length;
 async function generate(n){
   if(S.ui.genBusy===n)return;
-  if(!aiReady()){S.ui.genErr="AI এখানে চালু নেই।";render();return}
+  if(!aiReady()){S.ui.genErr="AI is not available here.";render();return}
   S.ui.genErr=null;S.ui.genBusy=n;render();
   try{const L=await buildLesson(n);saveLesson(L);markGen(L);saveMeta()}
-  catch(e){S.ui.genErr=(e&&e.code==="not_granted")?"AI ব্যবহারের অনুমতি দেওয়া হয়নি।":(e&&e.code==="rate_limited")?"AI-এর limit ছুঁয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করো।":"AI content বানাতে সমস্যা হলো। আবার চেষ্টা করো।"}
+  catch(e){S.ui.genErr=(e&&e.code==="not_granted")?"AI access was not granted.":(e&&e.code==="rate_limited")?"AI limit reached. Try again in a while.":"Could not generate content. Please try again."}
   S.ui.genBusy=null;render();
 }
 async function bulkRun(){
   const B=S.ui.bulk=S.ui.bulk||{};if(B.run)return;
-  if(!aiReady()){toast("AI এখানে চালু নেই। claude.ai-তে sign in করে link খোলো।");return}
+  if(!aiReady()){toast("AI is not available here. Sign in to claude.ai and open the link.");return}
   B.run=true;B.fail=0;B.skip=[];B.msg="";B.done=0;B.t0=Date.now();
   try{B.lock=await navigator.wakeLock.request("screen")}catch(e){}
   if(S.view==="lessons")render();
@@ -472,46 +473,46 @@ async function bulkRun(){
     B.cur=n;if(S.view==="lessons")render();
     try{const L=await buildLesson(n);const old=S.lessons["F"+n];if(old&&old.pd)L.pd=old.pd;saveLesson(L);markGen(L);saveMeta();B.fail=0;B.done++}
     catch(e){
-      if(e&&e.code==="not_granted"){B.msg="AI-এর অনুমতি দেওয়া হয়নি।";break}
-      if(e&&e.code==="rate_limited"){B.msg="Usage limit ছুঁয়েছে। ২ মিনিট অপেক্ষা করে আবার চলবে…";if(S.view==="lessons")render();for(let k=0;k<24&&B.run;k++)await sleep(5000);n--;continue}
+      if(e&&e.code==="not_granted"){B.msg="AI access was not granted.";break}
+      if(e&&e.code==="rate_limited"){B.msg="Usage limit reached. Waiting 2 minutes, then continuing…";if(S.view==="lessons")render();for(let k=0;k<24&&B.run;k++)await sleep(5000);n--;continue}
       B.fail++;if(B.fail>=3){(B.skip=B.skip||[]).push(n);B.fail=0;continue}
       n--;await sleep(6000);continue;
     }
     if(S.view==="lessons")render();
     await sleep(1500);
   }
-  if(B.run&&!B.msg)B.msg=genCount()>=NL()?"সব lesson তৈরি ✓":(B.skip&&B.skip.length?`Lesson ${B.skip.join(", ")} হয়নি। আবার "চালিয়ে যাও" চাপো।`:"");
+  if(B.run&&!B.msg)B.msg=genCount()>=NL()?"All lessons generated ✓":(B.skip&&B.skip.length?`Lessons ${B.skip.join(", ")} failed. Press "Continue" to retry.`:"");
   B.run=false;try{B.lock&&B.lock.release()}catch(e){}
   if(S.view==="lessons")render();
 }
 async function exportContent(){
-  toast("Export-এর জন্য তৈরি হচ্ছে…");
+  toast("Preparing export…");
   const all={};let miss=0;
   for(let n=1;n<=NL();n++){let L=null;try{L=await getLesson("F"+n)}catch(e){}if(L&&complete(L))all[n]={n,words:L.words,review:L.review||[],cards:L.cards,passages:L.passages};else miss++}
   const ks=Object.keys(all);
-  if(!ks.length){toast("এখনো কোনো lesson তৈরি হয়নি।");return}
+  if(!ks.length){toast("No lessons generated yet.");return}
   S.ui.exp={all,ks,miss};
   let dl=null;try{dl=await claude.use("downloads")}catch(e){}
-  if(!dl){sheet(`<p class="bn">এই view থেকে file save করা যাচ্ছে না। claude.ai-তে artifact-এর link সরাসরি browser-এ খুলে আবার চেষ্টা করো।</p><button class="wide" data-act="closeSheet">বন্ধ করো</button>`);return}
+  if(!dl){sheet(`<p class="bn">Files cannot be saved from this view. Open the artifact link directly in a browser and try again.</p><button class="wide" data-act="closeSheet">Close</button>`);return}
   const parts=[];for(let i=0;i<ks.length;i+=25)parts.push(ks.slice(i,i+25));
   S.ui.exp.parts=parts;
-  sheet(`<h3 class="bn" style="margin:0 0 8px">Export</h3><p class="bn small">${ks.length}টা lesson তৈরি${miss?` (${miss}টা বাকি)`:""}। ছোট ছোট ${parts.length}টা file হিসেবে save হবে। প্রতিটার জন্য "Save" চাপো।</p>
-  <div id="expList">${parts.map((p,i)=>`<button class="wide" style="margin-top:6px" data-act="expPart" data-i="${i}">⬇ ভাগ ${i+1}: lesson ${p[0]}–${p[p.length-1]}</button>`).join("")}</div>
-  <button class="wide" style="margin-top:10px" data-act="closeSheet">বন্ধ করো</button>`);
+  sheet(`<h3 class="bn" style="margin:0 0 8px">Export</h3><p class="bn small">${ks.length} lessons ready${miss?` (${miss} left)`:""}. They will be saved as ${parts.length} small files. Press "Save" for each.</p>
+  <div id="expList">${parts.map((p,i)=>`<button class="wide" style="margin-top:6px" data-act="expPart" data-i="${i}">⬇ Part ${i+1}: lessons ${p[0]}–${p[p.length-1]}</button>`).join("")}</div>
+  <button class="wide" style="margin-top:10px" data-act="closeSheet">Close</button>`);
 }
 async function expPart(i){
   const E=S.ui.exp;if(!E)return;const p=E.parts[i];const out={app:"word-ladder-3000",v:1,part:+i+1,of:E.parts.length,lessons:{}};for(const k of p)out.lessons[k]=E.all[k];
   let dl=null;try{dl=await claude.use("downloads")}catch(e){}
-  if(!dl){toast("Save করা যাচ্ছে না।");return}
-  try{await dl.save({filename:`lessons-part${+i+1}.json`,data:JSON.stringify(out)});toast(`ভাগ ${+i+1} save হয়েছে ✓`);const b=document.querySelector(`[data-act=expPart][data-i="${i}"]`);if(b){b.textContent="✓ "+b.textContent.replace(/^⬇ /,"");b.disabled=true}}
-  catch(e){toast(e&&e.code==="declined"?"তুমি বাতিল করেছ।":"Save হয়নি ("+((e&&e.code)||"error")+")")}
+  if(!dl){toast("Cannot save.");return}
+  try{await dl.save({filename:`lessons-part${+i+1}.json`,data:JSON.stringify(out)});toast(`Part ${+i+1} saved ✓`);const b=document.querySelector(`[data-act=expPart][data-i="${i}"]`);if(b){b.textContent="✓ "+b.textContent.replace(/^⬇ /,"");b.disabled=true}}
+  catch(e){toast(e&&e.code==="declined"?"You cancelled.":"Save failed ("+((e&&e.code)||"error")+")")}
 }
 async function importContent(file){
   try{
     const d=JSON.parse(await file.text());if(!d||!d.lessons)throw 0;let c=0;
     for(const k of Object.keys(d.lessons)){const L=Object.assign(blankLesson(+k),d.lessons[k]);L.key="F"+k;L.n=+k;L.pd=(S.lessons["F"+k]&&S.lessons["F"+k].pd)||[false,false,false];if(complete(L)){saveLesson(L);markGen(L);c++}}
-    saveMeta();toast(`${c}টা lesson বসানো হয়েছে।`);render();
-  }catch(e){toast("File-টা ঠিক নেই।")}
+    saveMeta();toast(`${c} lessons imported.`);render();
+  }catch(e){toast("Invalid file.")}
 }
 const bundleLesson=(n,local)=>{const b=S.bundle&&S.bundle[n];if(!b)return null;const L=Object.assign({},b,{n:+n,key:"F"+n,pd:(local&&local.pd)||[false,false,false],ai:true});return L};
 function buildQuiz(L){
@@ -531,7 +532,7 @@ function finishLesson(){
   for(const w of learn)if(!S.prog[w]||S.prog[w][0]!=="l")setP(w,["l",t+1,0,2.5,0,0,"F"+c.n]);
   saveProg(L.words);
   const first=!c.d;c.d=true;if(first)markDay("n",learn.length);S.meta.lesson=Math.max(S.meta.lesson||0,c.n);saveMeta();
-  stopSpeak();S.view="lessons";render();scrollTo(0,0);toast(`Lesson ${c.n} শেষ ✓ ${learn.length}টা শব্দ কাল review-এ আসবে।`);
+  stopSpeak();S.view="lessons";render();scrollTo(0,0);toast(`Lesson ${c.n} done ✓ ${learn.length} words will appear in review tomorrow.`);
 }
 
 /* ---------- render ---------- */
@@ -552,55 +553,55 @@ function renderSettingsVoices(){
   if(getNT()&&!VOICES.length){
     loadNTV();
     const en=NTALL.map((v,i)=>({v,i})).filter(x=>/^en/i.test(x.v.lang||"")).sort((a,b)=>(/GB/i.test(b.v.lang)-/GB/i.test(a.v.lang))||String(a.v.name).localeCompare(String(b.v.name)));
-    sel.innerHTML=`<option value="">Auto — ফোনের ডিফল্ট English (UK)</option>`+en.map(x=>`<option value="${esc(ntKey(x.v))}" ${S.meta.ntvoice===ntKey(x.v)?"selected":""}>${esc(x.v.name)} (${esc(x.v.lang)})</option>`).join("");return}
-  if(!VOICES.length){sel.innerHTML=`<option>${S.tts?"Claude voice":"এই browser-এ voice পাওয়া যায়নি"}</option>`;return}
+    sel.innerHTML=`<option value="">Auto — phone default English (UK)</option>`+en.map(x=>`<option value="${esc(ntKey(x.v))}" ${S.meta.ntvoice===ntKey(x.v)?"selected":""}>${esc(x.v.name)} (${esc(x.v.lang)})</option>`).join("");return}
+  if(!VOICES.length){sel.innerHTML=`<option>${S.tts?"Claude voice":"No voice found in this browser"}</option>`;return}
   const list=VOICES.slice().sort((a,b)=>(/GB/i.test(b.lang)-/GB/i.test(a.lang)));
   sel.innerHTML=list.map(v=>`<option value="${esc(v.name)}" ${cur&&cur.name===v.name?"selected":""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("");
 }
 function lessonTop(title){
   const c=cx();
-  return `<div class="top"><button class="ghost" data-act="exitLesson" aria-label="ফিরে যাও">←</button><div class="grow"><b>Lesson ${c.n}</b> <span class="bn small" style="color:${c.d?"var(--ok)":"var(--red)"}">● ${c.d?"শেষ":"বাকি"}</span> <span class="mute bn small">· ${title}</span></div></div>
-  <div class="grid4" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0">${[["learn","শব্দ"],["quiz","Quiz"],["passage","Passage"]].map(([k,n])=>`<button class="${c.s===k?"sec":""}" data-act="reStep" data-s="${k}"><span class="bn">${n}</span></button>`).join("")}</div>`;
+  return `<div class="top"><button class="ghost" data-act="exitLesson" aria-label="Back">←</button><div class="grow"><b>Lesson ${c.n}</b> <span class="bn small" style="color:${c.d?"var(--ok)":"var(--red)"}">● ${c.d?"Done":"To do"}</span> <span class="mute bn small">· ${title}</span></div></div>
+  <div class="grid4" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0">${[["learn","Words"],["quiz","Quiz"],["passage","Passage"]].map(([k,n])=>`<button class="${c.s===k?"sec":""}" data-act="reStep" data-s="${k}"><span class="bn">${n}</span></button>`).join("")}</div>`;
 }
 function vLesson(){
   const n=S.ui.ln;if(!n){S.view="lessons";return vLessons()}
   const c=cx();const L=S.lessons["F"+n];
-  const head=`<div class="top"><button class="ghost" data-act="exitLesson" aria-label="ফিরে যাও">←</button><div class="grow"><b>Lesson ${n}</b></div></div>`;
+  const head=`<div class="top"><button class="ghost" data-act="exitLesson" aria-label="Back">←</button><div class="grow"><b>Lesson ${n}</b></div></div>`;
   if(!L){
-    if(S.ui.genBusy===n)return head+`<div class="card" style="text-align:center"><div class="spin"></div><p class="bn">এই lesson-এর 15টা শব্দের মানে, sentence আর 3টা passage তৈরি হচ্ছে… (৩০–৬০ সেকেন্ড, শুধু প্রথমবার)</p><p class="small mute">${esc(planWords(n).join(", "))}</p></div>`;
-    if(S.ui.genErr)return head+`<div class="card"><p class="bn">${esc(S.ui.genErr)}</p><p class="small mute">${esc(planWords(n).join(", "))}</p>${aiReady()?`<button class="pri wide" data-act="gen">আবার চেষ্টা করো</button>`:""}<button class="wide" style="margin-top:8px" data-act="basic">AI ছাড়া শুরু করো</button></div>`;
+    if(S.ui.genBusy===n)return head+`<div class="card" style="text-align:center"><div class="spin"></div><p class="bn">Generating meanings, sentences and 3 passages for the 15 words in this lesson… (30–60 seconds, first time only)</p><p class="small mute">${esc(planWords(n).join(", "))}</p></div>`;
+    if(S.ui.genErr)return head+`<div class="card"><p class="bn">${esc(S.ui.genErr)}</p><p class="small mute">${esc(planWords(n).join(", "))}</p>${aiReady()?`<button class="pri wide" data-act="gen">Try again</button>`:""}<button class="wide" style="margin-top:8px" data-act="basic">Start without AI</button></div>`;
     return head+`<div class="spin"></div>`;
   }
-  const err=S.ui.genErr?`<div class="card bn small">${esc(S.ui.genErr)} ${aiReady()?`<button class="wide" style="margin-top:8px" data-act="regen">আবার তৈরি করো</button>`:""}</div>`:"";
+  const err=S.ui.genErr?`<div class="card bn small">${esc(S.ui.genErr)} ${aiReady()?`<button class="wide" style="margin-top:8px" data-act="regen">Regenerate</button>`:""}</div>`:"";
   if(c.s==="quiz")return vQuiz(L)+err;
   if(c.s==="passage")return vPassage(L)+err;
   return vLearn(L)+err;
 }
-function exList(cd){return (cd.ex||[]).map(s=>`<li><button class="say" data-act="say" data-t="${esc(s)}" aria-label="শোনো">🔊</button><span>${esc(s)}</span></li>`).join("")}
+function exList(cd){return (cd.ex||[]).map(s=>`<li><button class="say" data-act="say" data-t="${esc(s)}" aria-label="Listen">🔊</button><span>${esc(s)}</span></li>`).join("")}
 function wordCard(w,cd){
-  return `<div class="row"><div class="grow"><div class="word">${esc(w)}</div><span class="ipa">${cd.ipa?"/"+esc(cd.ipa)+"/":""} ${cd.pos?"· "+esc(cd.pos):""}</span></div><button class="say" data-act="say" data-t="${esc(w)}" aria-label="শোনো" style="min-height:52px;min-width:52px;font-size:20px">🔊</button></div>
+  return `<div class="row"><div class="grow"><div class="word">${esc(w)}</div><span class="ipa">${cd.ipa?"/"+esc(cd.ipa)+"/":""} ${cd.pos?"· "+esc(cd.pos):""}</span></div><button class="say" data-act="say" data-t="${esc(w)}" aria-label="Listen" style="min-height:52px;min-width:52px;font-size:20px">🔊</button></div>
   ${cd.bn?`<p class="bnmean" style="margin-top:10px">${esc(cd.bn)}</p>`:""}
   ${cd.def?`<p>${esc(cd.def)}</p>`:""}
   ${cd.col&&cd.col.length?`<div class="chips" style="margin:10px 0">${cd.col.map(x=>`<button class="chip" data-act="say" data-t="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:""}
   ${cd.ex&&cd.ex.length?`<ul class="ex">${exList(cd)}</ul>`:""}
-  <button class="small ghost" style="margin-top:8px" data-act="chatWord" data-w="${esc(w)}">💬 এই শব্দ নিয়ে প্রশ্ন</button>`;
+  <button class="small ghost" style="margin-top:8px" data-act="chatWord" data-w="${esc(w)}">💬 Ask about this word</button>`;
 }
 function vLearn(L){
   const c=cx();const i=Math.min(c.i||0,L.words.length-1);const w=L.words[i];const cd=L.cards[w]||{};
-  return lessonTop(`শব্দ ${i+1}/${L.words.length}`)+`
-  <div class="card" style="${isKnown(w)?"opacity:.6":""}">${isKnown(w)?`<span class="tag" style="background:var(--ok);color:#fff">জানা — review-এ আসবে না</span>`:""}${wordCard(w,cd)}</div>
-  <div class="row"><p class="bn small mute grow" style="margin:0">প্রতিটা sentence শুনে জোরে বলো। নিজে একটা sentence মনে মনে বানাও।</p><button class="ghost small" data-act="toggleKnown" data-w="${esc(w)}">${isKnown(w)?"↶ শিখব":"এটা জানি ✓"}</button></div>
-  <div class="grid2"><button data-act="learnPrev" ${i===0?"disabled":""}>← আগের</button><button class="pri" data-act="learnNext">${i===L.words.length-1?"Quiz শুরু →":"পরের →"}</button></div>`;
+  return lessonTop(`Word ${i+1}/${L.words.length}`)+`
+  <div class="card" style="${isKnown(w)?"opacity:.6":""}">${isKnown(w)?`<span class="tag" style="background:var(--ok);color:#fff">Known — skipped in review</span>`:""}${wordCard(w,cd)}</div>
+  <div class="row"><p class="bn small mute grow" style="margin:0">Listen to each sentence and say it aloud. Then make up your own sentence in your head.</p><button class="ghost small" data-act="toggleKnown" data-w="${esc(w)}">${isKnown(w)?"↶ Learn it":"I know this ✓"}</button></div>
+  <div class="grid2"><button data-act="learnPrev" ${i===0?"disabled":""}>← Previous</button><button class="pri" data-act="learnNext">${i===L.words.length-1?"Start quiz →":"Next →"}</button></div>`;
 }
 function vQuiz(L){
   const c=cx();
   if(!S.ui.quiz||S.ui.quiz.n!==L.n){S.ui.quiz={n:L.n,qs:buildQuiz(L),i:0,ans:null,wrong:0}}
   const Q=S.ui.quiz;
-  if(Q.i>=Q.qs.length){return lessonTop("Quiz")+`<div class="card" style="text-align:center"><p class="word">✓</p><p class="bn">Quiz শেষ! ভুল হয়েছে ${Q.wrong}টা।</p></div><button class="pri wide" data-act="toPassage">Passage practice শুরু →</button>`}
-  const q=Q.qs[Q.i];const lab=q.kind==="blank"?"খালি জায়গায় কোন শব্দ বসবে?":q.kind==="bn"?"এই মানের English শব্দ কোনটা?":"এই সংজ্ঞার শব্দ কোনটা?";
+  if(Q.i>=Q.qs.length){return lessonTop("Quiz")+`<div class="card" style="text-align:center"><p class="word">✓</p><p class="bn">Quiz complete! ${Q.wrong} wrong.</p></div><button class="pri wide" data-act="toPassage">Start passage practice →</button>`}
+  const q=Q.qs[Q.i];const lab=q.kind==="blank"?"Which word fits the blank?":q.kind==="bn"?"Which English word has this meaning?":"Which word matches this definition?";
   return lessonTop(`Quiz ${Q.i+1}/${Q.qs.length}`)+`<div class="card"><p class="bn small mute">${lab}</p><p class="${q.kind==="bn"?"bnmean":""}" style="font-size:${q.kind==="bn"?24:19}px">${esc(q.q)}</p></div>
   ${q.opts.map(o=>`<button class="opt ${Q.ans?o===q.w?"right":o===Q.ans?"wrong":"":(Q.bad||[]).includes(o)?"wrong":""}" data-act="quizAns" data-w="${esc(o)}" ${Q.ans||(Q.bad||[]).includes(o)?"disabled":""}>${esc(o)}</button>`).join("")}
-  ${Q.ans?`<div class="card small"><b>${esc(q.w)}</b> — <span class="bn">${esc((L.cards[q.w]||{}).bn||"")}</span> <button class="say" data-act="say" data-t="${esc(q.w)}">🔊</button></div>${Q.ans!==q.w?`<button class="wide" style="margin-bottom:8px" data-act="quizRetry">↻ আবার চেষ্টা করো</button>`:""}<button class="${Q.ans===q.w?"pri ":"ghost "}wide" data-act="quizNext">পরের →</button>`:""}`;
+  ${Q.ans?`<div class="card small"><b>${esc(q.w)}</b> — <span class="bnf">${esc((L.cards[q.w]||{}).bn||"")}</span> <button class="say" data-act="say" data-t="${esc(q.w)}">🔊</button></div>${Q.ans!==q.w?`<button class="wide" style="margin-bottom:8px" data-act="quizRetry">↻ Try again</button>`:""}<button class="${Q.ans===q.w?"pri ":"ghost "}wide" data-act="quizNext">Next →</button>`:""}`;
 }
 function markText(text,words){
   const stems=words.map(w=>w.length>4?w.slice(0,w.length-(/e$/.test(w)?1:0)):w).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
@@ -612,40 +613,40 @@ function markText(text,words){
 const splitSent=t=>t.split(/\n+/).flatMap(line=>line.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g)||[line]).map(s=>s.trim()).filter(Boolean);
 function vPassage(L){
   const c=cx();
-  if(!L.passages||!L.passages.length){return lessonTop("Passage")+`<div class="card bn">এই lesson-এ passage নেই (AI চালু ছিল না)।</div><button class="pri wide" data-act="finish">${c.d?"✓ Lesson শেষ":"Lesson শেষ করো ✓"}</button>`}
+  if(!L.passages||!L.passages.length){return lessonTop("Passage")+`<div class="card bn">This lesson has no passages (AI was not available).</div><button class="pri wide" data-act="finish">${c.d?"✓ Lesson done":"Finish lesson ✓"}</button>`}
   const pi=c.pi||0;const p=L.passages[pi];const mode=S.ui.pmode||"read";
   const tabs=`<div class="grid4" style="grid-template-columns:repeat(3,minmax(0,1fr))">${L.passages.map((x,j)=>`<button class="${j===pi?"sec":""}" data-act="pTab" data-i="${j}">${L.pd&&L.pd[j]?"✓ ":""}${j+1}. <span class="bn">${TYPE_BN[x.type]||""}</span></button>`).join("")}</div>`;
-  const modes=`<div class="grid4" style="margin-top:10px">${[["read","পড়ো"],["listen","শোনো"],["shadow","Shadow"],["retell","Retell"]].map(([k,n])=>`<button class="${mode===k?"pri":""}" data-act="pMode" data-m="${k}"><span class="bn">${n}</span></button>`).join("")}</div>`;
+  const modes=`<div class="grid4" style="margin-top:10px">${[["read","Read"],["listen","Listen"],["shadow","Shadow"],["retell","Retell"]].map(([k,n])=>`<button class="${mode===k?"pri":""}" data-act="pMode" data-m="${k}"><span class="bn">${n}</span></button>`).join("")}</div>`;
   let body="";const allW=L.words.concat(L.review||[]);
   if(mode==="read"||mode==="listen"){
     body=`<div class="card"><h2 style="margin-top:0">${esc(p.title)}</h2>${p.q?`<p class="mute"><b>Q:</b> ${esc(p.q)}</p>`:""}<div class="passage">${markText(p.text,allW)}</div></div>
-    <p class="bn small mute">লাল শব্দে চাপ দিলে মানে দেখাবে।</p>
-    <div class="grid2"><button class="pri" data-act="playAll">🔊 পুরোটা শোনো</button><button data-act="stop">■ থামাও</button></div>`;
+    <p class="bn small mute">Tap a red word to see its meaning.</p>
+    <div class="grid2"><button class="pri" data-act="playAll">🔊 Listen to all</button><button data-act="stop">■ Stop</button></div>`;
   }else if(mode==="shadow"){
     const ss=splitSent(p.text);const k=S.ui.sh||0;
-    body=`<p class="bn small mute">একটা sentence চাপো → শোনো → সাথে সাথে একই সুরে জোরে বলো। "Auto" চালালে প্রতিটা sentence-এর পর তোমার বলার জন্য বিরতি থাকবে।</p>
-    <div class="grid2"><button class="pri" data-act="shadowAuto">▶ Auto shadowing</button><button data-act="stop">■ থামাও</button></div>
+    body=`<p class="bn small mute">Tap a sentence → listen → repeat it aloud straight away in the same tone. "Auto" pauses after each sentence so you can speak.</p>
+    <div class="grid2"><button class="pri" data-act="shadowAuto">▶ Auto shadowing</button><button data-act="stop">■ Stop</button></div>
     ${ss.map((s,j)=>`<button class="sent ${j===k?"now":""}" data-act="shadowOne" data-i="${j}">${esc(s)}</button>`).join("")}`;
   }else{
     const fb=S.ui.fb&&S.ui.fb.key===`${L.n}-${pi}`?S.ui.fb:null;
-    body=`<div class="card"><p class="bn">Passage না দেখে নিজের ভাষায় আবার বলো বা লেখো। এই শব্দগুলো ব্যবহার করো:</p><div class="chips">${L.words.map(w=>`<span class="chip">${esc(w)}</span>`).join("")}</div></div>
+    body=`<div class="card"><p class="bn">Without looking at the passage, retell or write it in your own words. Use these words:</p><div class="chips">${L.words.map(w=>`<span class="chip">${esc(w)}</span>`).join("")}</div></div>
     ${retellBox("retell",fb)}`;
   }
   const allDone=L.pd&&L.pd.every(Boolean);
   return lessonTop("Passage practice")+tabs+modes+body+`
-  <div class="grid2" style="margin-top:14px"><button data-act="pDone">${L.pd&&L.pd[pi]?"✓ এটা শেষ":"এই passage শেষ ✓"}</button><button class="${allDone||c.d?"pri":""}" data-act="finish">${c.d?"✓ Lesson শেষ":"Lesson শেষ করো"}</button></div>`;
+  <div class="grid2" style="margin-top:14px"><button data-act="pDone">${L.pd&&L.pd[pi]?"✓ Done":"Finish this passage ✓"}</button><button class="${allDone||c.d?"pri":""}" data-act="finish">${c.d?"✓ Lesson done":"Finish lesson"}</button></div>`;
 }
 function retellBox(kind,fb){
   const draft=S.ui.draft&&S.ui.draft[kind]||"";
-  return `<textarea id="ans" data-kind="${kind}" placeholder="এখানে লেখো বা বলো…">${esc(draft)}</textarea>
-  <div class="row" style="margin-top:8px">${S.dict?`<button data-act="mic" id="micBtn">🎤 বলো</button>`:""}<span class="grow bn small mute">${S.dict?"":"ফোনের keyboard-এর 🎤 চেপে বলেও লিখতে পারো।"}</span></div>
-  ${aiReady()?`<button class="pri wide" style="margin-top:8px" data-act="feedback" data-kind="${kind}">${S.ui.fbBusy?"দেখছি…":"AI feedback নাও"}</button>`:`<p class="bn small mute" style="margin-top:8px">নিজের লেখা/বলা উত্তরটা আবার জোরে পড়ো, তারপর passage-এর সাথে মিলিয়ে দেখো।</p>`}
+  return `<textarea id="ans" data-kind="${kind}" placeholder="Write or speak here…">${esc(draft)}</textarea>
+  <div class="row" style="margin-top:8px">${S.dict?`<button data-act="mic" id="micBtn">🎤 Speak</button>`:""}<span class="grow bn small mute">${S.dict?"":"You can also tap 🎤 on your phone keyboard to dictate."}</span></div>
+  ${aiReady()?`<button class="pri wide" style="margin-top:8px" data-act="feedback" data-kind="${kind}">${S.ui.fbBusy?"Checking…":"Get AI feedback"}</button>`:`<p class="bn small mute" style="margin-top:8px">Read your answer aloud again, then compare it with the passage.</p>`}
   ${fb?vFeedback(fb.v):""}`;
 }
 function vFeedback(v){
   return `<div class="card"><div class="row"><b style="font-size:26px">${esc(v.score)}/10</b><span class="grow bn">${esc(v.good||"")}</span></div>
   ${(v.fixes||[]).map(f=>`<div class="fix"><s>${esc(f.wrong)}</s> → <b>${esc(f.right)}</b><br><span class="bn small">${esc(f.why||"")}</span></div>`).join("")}
-  <p class="bn small mute" style="margin-top:10px">স্বাভাবিকভাবে বললে:</p><p>${esc(v.natural)}</p><div class="row"><button class="say" data-act="say" data-t="${esc(v.natural)}">🔊 শোনো</button></div>
+  <p class="bn small mute" style="margin-top:10px">Said naturally:</p><p>${esc(v.natural)}</p><div class="row"><button class="say" data-act="say" data-t="${esc(v.natural)}">🔊 Listen</button></div>
   ${v.tip?`<p class="bn small" style="margin-top:10px">💡 ${esc(v.tip)}</p>`:""}</div>`;
 }
 
@@ -675,31 +676,31 @@ function lpWords(){
 function vLanding(){
   const first=!S.meta.intro;const ws=lpWords();const {l}=counts();const pct=Math.min(1,Math.max(l,0)/GOAL);
   S.ui.lp=S.ui.lp||{i:0,auto:true};if(S.ui.lp.i>=ws.length)S.ui.lp.i=ws.length-1;
-  const rungs=ws.slice().reverse().map((x,k,a)=>{const idx=a.length-1-k;return `<li class="rung" data-act="lpPick" data-i="${idx}" data-idx="${idx}" data-d="3"><i></i><div class="w"><div class="hw">${esc(x.w)}</div><div class="more"><div><div class="in"><button class="say" data-act="say" data-t="${esc(x.w)}" aria-label="শোনো">🔊</button><div><div class="ipa">/${esc(x.ipa)}/</div><div class="bnmean">${esc(x.bn)}</div></div></div></div></div></div></li>`}).join("");
+  const rungs=ws.slice().reverse().map((x,k,a)=>{const idx=a.length-1-k;return `<li class="rung" data-act="lpPick" data-i="${idx}" data-idx="${idx}" data-d="3"><i></i><div class="w"><div class="hw">${esc(x.w)}</div><div class="more"><div><div class="in"><button class="say" data-act="say" data-t="${esc(x.w)}" aria-label="Listen">🔊</button><div><div class="ipa">/${esc(x.ipa)}/</div><div class="bnmean">${esc(x.bn)}</div></div></div></div></div></div></li>`}).join("");
   return `<div class="appbar"><div class="brand">Word Ladder<small>3000</small></div>${themeBtn()}</div>
   <h1 class="lp-h">Climb to fluency, one word at a time.</h1>
-  <p class="lp-sub bn">IELTS আর UK-তে পড়াশোনার জন্য দরকারি ৩০০০ শব্দ। প্রতিদিন ১৫টা, বাস্তব sentence আর British উচ্চারণ সহ।</p>
-  <ul class="ladder" id="ladder" aria-label="শব্দের মই">${rungs}</ul>
-  <h2 class="bn">তোমার অবস্থান</h2>
-  <div class="track" role="img" aria-label="${l} / ${GOAL} শব্দ"><i style="width:${(pct*100).toFixed(1)}%"></i>${[0.25,0.5,0.75,1].map(f=>`<u style="left:${f*100}%"><span style="${f===1?"transform:translateX(-100%)":""}">${Math.round(GOAL*f)}</span></u>`).join("")}</div>
-  <p class="bn small mute" style="margin-top:34px">${l?`এখন পর্যন্ত ${l}টা শব্দ শিখছ।`:"এখনও শুরু হয়নি। প্রথম ধাপ আজই।"} মোট ২০০টা lesson, প্রতিটায় ১৫টা শব্দ।</p>
-  <h2 class="bn">একটা দিন কেমন কাটে</h2>
+  <p class="lp-sub bn">3,000 words you need for IELTS and study in the UK. 15 a day, with real sentences and British pronunciation.</p>
+  <ul class="ladder" id="ladder" aria-label="Word ladder">${rungs}</ul>
+  <h2 class="bn">Your progress</h2>
+  <div class="track" role="img" aria-label="${l} / ${GOAL} words"><i style="width:${(pct*100).toFixed(1)}%"></i>${[0.25,0.5,0.75,1].map(f=>`<u style="left:${f*100}%"><span style="${f===1?"transform:translateX(-100%)":""}">${Math.round(GOAL*f)}</span></u>`).join("")}</div>
+  <p class="bn small mute" style="margin-top:34px">${l?`${l} words learned so far.`:"Not started yet. Take the first step today."} 200 lessons in total, 15 words each.</p>
+  <h2 class="bn">What a day looks like</h2>
   <ol class="seq bn">
-   <li><span class="n">1</span><div><div class="t">Review, ১০ মিনিট</div><div class="m">আগের শব্দগুলো ঠিক সময়ে ফিরে আসে, যাতে ভুলে না যাও।</div></div></li>
-   <li><span class="n">2</span><div><div class="t">নতুন lesson, ২৫ মিনিট</div><div class="m">১৫টা শব্দ, প্রতিটায় মানে, উচ্চারণ আর ৩টা sentence। তারপর quiz আর ৩টা passage।</div></div></li>
-   <li><span class="n">3</span><div><div class="t">বলার অভ্যাস, ১০ মিনিট</div><div class="m">জানা শব্দ দিয়ে ৪-৩-২ মিনিটের fluency drill, আর বানান লেখার practice।</div></div></li>
+   <li><span class="n">1</span><div><div class="t">Review, 10 minutes</div><div class="m">Earlier words come back at the right time, so you do not forget them.</div></div></li>
+   <li><span class="n">2</span><div><div class="t">New lesson, 25 minutes</div><div class="m">15 words, each with meaning, pronunciation and 3 sentences. Then a quiz and 3 passages.</div></div></li>
+   <li><span class="n">3</span><div><div class="t">Speaking practice, 10 minutes</div><div class="m">A 4-3-2 minute fluency drill with words you know, plus spelling practice.</div></div></li>
   </ol>
-  <h2 class="bn">যা যা আছে</h2>
+  <h2 class="bn">What is inside</h2>
   <div class="caps bn">
-   <div><b>British উচ্চারণ</b><span>ফোনের নিজের English (UK) voice, পছন্দমতো বদলানো যায়।</span></div>
-   <div><b>প্রতি শব্দে প্রশ্ন</b><span>যেকোনো শব্দ নিয়ে AI-কে জিজ্ঞেস করো। প্রতিটার আলাদা history।</span></div>
-   <div><b>নিজের শব্দ</b><span>নতুন শব্দ লিখলে AI পুরো card বানিয়ে দেয়।</span></div>
-   <div><b>Spelling practice</b><span>শুনে বা বাংলা দেখে বানান লেখো।</span></div>
-   <div><b>Offline-এ চলে</b><span>২০০টা lesson ফোনেই আছে। internet লাগে শুধু AI-তে।</span></div>
-   <div><b>Light আর dark</b><span>দিনে চক-সাদা, রাতে গাঢ় নীল। উপরের বোতামে বদলাও।</span></div>
+   <div><b>British pronunciation</b><span>Your phone's own English (UK) voice, which you can change.</span></div>
+   <div><b>Ask about any word</b><span>Ask the AI about any word. Each word keeps its own history.</span></div>
+   <div><b>Your own words</b><span>Type a new word and the AI builds the whole card.</span></div>
+   <div><b>Spelling practice</b><span>Write spellings from audio or from the Bangla meaning.</span></div>
+   <div><b>Works offline</b><span>All 200 lessons are on your phone. Internet is only needed for AI.</span></div>
+   <div><b>Light and dark</b><span>Chalk white by day, deep blue by night. Switch with the button at the top.</span></div>
   </div>
   <div style="height:84px"></div>
-  <div class="ctabar"><button class="pri wide bn" data-act="landingGo">${first?"শুরু করো":"হোমে ফেরো"}</button></div>`;
+  <div class="ctabar"><button class="pri wide bn" data-act="landingGo">${first?"Get started":"Back to home"}</button></div>`;
 }
 function lpApply(){
   const el=document.getElementById("ladder");if(!el||!S.ui.lp)return;
@@ -721,49 +722,49 @@ function vHome(){
   const {k,l,m}=counts();const due=dueList().length;const nextN=nextLesson();const st=S.meta.ls&&S.meta.ls[nextN];
   const tomorrow=Object.values(S.prog).filter(p=>p[0]==="l"&&p[1]===today()+1).length;
   const doneToday=S.meta.days[today()]||{r:0,n:0};
-  const lessonLbl=st&&(st.i||st.s!=="learn")?`Lesson ${nextN} চালিয়ে যাও`:`Lesson ${nextN} শুরু করো`;
+  const lessonLbl=st&&(st.i||st.s!=="learn")?`Continue Lesson ${nextN}`:`Start Lesson ${nextN}`;
   const tile=(act,attrs,icon,t,d)=>`<button class="tile" data-act="${act}" ${attrs}>${icon}<span><span class="t bn" style="display:block">${t}</span><span class="d bn" style="display:block;margin-top:3px">${d}</span></span></button>`;
-  return `<div class="appbar"><div class="brand">Word Ladder<small>3000</small></div><div class="row" style="gap:8px;flex-wrap:nowrap"><span class="streak" title="টানা দিন">🔥 ${S.meta.streak}</span>${themeBtn()}</div></div>
-  <h1 class="bn" style="margin-top:14px">আজকের পড়া</h1>
+  return `<div class="appbar"><div class="brand">Word Ladder<small>3000</small></div><div class="row" style="gap:8px;flex-wrap:nowrap"><span class="streak" title="Day streak">🔥 ${S.meta.streak}</span>${themeBtn()}</div></div>
+  <h1 class="bn" style="margin-top:14px">Today</h1>
   <section class="card hero">
-   <div class="ring">${ring(Math.min(1,l/GOAL))}<div><div class="count">${l}<span class="mute" style="font-size:20px"> / ${GOAL}</span></div><p class="bn small mute" style="margin-top:6px">${m}টা শব্দ পাকা হয়েছে (২১+ দিন মনে আছে)।</p></div></div>
+   <div class="ring">${ring(Math.min(1,l/GOAL))}<div><div class="count">${l}<span class="mute" style="font-size:20px"> / ${GOAL}</span></div><p class="bn small mute" style="margin-top:6px">${m} words mastered (remembered for 21+ days).</p></div></div>
    <div style="margin-top:18px">
-   ${due?`<button class="pri wide bn" data-act="tab" data-v="review">Review শুরু · ${due}টা বাকি</button><button class="wide ghost bn" style="margin-top:6px" data-act="openLesson" data-n="${nextN}">${lessonLbl}</button>`
-        :`<button class="pri wide bn" data-act="openLesson" data-n="${nextN}">${lessonLbl}</button><p class="bn small mute" style="text-align:center;margin:10px 0 0">আজকের review শেষ ✓${doneToday.r?` · ${doneToday.r}টা করেছ`:""}</p>`}
-   ${due>120?`<p class="bn small" style="color:var(--warn);margin-top:10px">Review অনেক জমেছে। আগে review শেষ করো, তারপর নতুন lesson।</p>`:""}
-   ${!S.sample&&S.syncReady?`<p class="bn small mute">AI এখানে চালু নেই, তাই sentence আর passage তৈরি হবে না।</p>`:""}
+   ${due?`<button class="pri wide bn" data-act="tab" data-v="review">Start review · ${due} due</button><button class="wide ghost bn" style="margin-top:6px" data-act="openLesson" data-n="${nextN}">${lessonLbl}</button>`
+        :`<button class="pri wide bn" data-act="openLesson" data-n="${nextN}">${lessonLbl}</button><p class="bn small mute" style="text-align:center;margin:10px 0 0">Today's review done ✓${doneToday.r?` · ${doneToday.r} reviewed`:""}</p>`}
+   ${due>120?`<p class="bn small" style="color:var(--warn);margin-top:10px">Your review pile is large. Finish reviews first, then start a new lesson.</p>`:""}
+   ${!S.sample&&S.syncReady?`<p class="bn small mute">AI is not available here, so sentences and passages cannot be generated.</p>`:""}
    </div>
   </section>
   <div class="tiles">
-   ${tile("tab",'data-v="lessons"',ICON.book,"সব Lesson",`${doneCount()}/${NL()} শেষ`)}
-   ${tile("tab",'data-v="fluency"',ICON.mic,"Fluency drill","জানা শব্দে দ্রুত বলা")}
-   ${tile("spellOpen","",ICON.pen,"Spelling","শুনে বা দেখে বানান লেখো")}
-   ${tile("mineOpen","",ICON.plus,"আমার শব্দ","নিজের শব্দ যোগ করো")}
+   ${tile("tab",'data-v="lessons"',ICON.book,"All lessons",`${doneCount()}/${NL()} done`)}
+   ${tile("tab",'data-v="fluency"',ICON.mic,"Fluency drill","Speak faster with known words")}
+   ${tile("spellOpen","",ICON.pen,"Spelling","Write spellings from audio or meaning")}
+   ${tile("mineOpen","",ICON.plus,"My words","Add your own words")}
   </div>
-  <div class="card stat"><div><b>${doneCount()}</b><span class="bn">Lesson শেষ</span></div><div><b>${k}</b><span class="bn">আগে থেকে জানা</span></div><div><b>${tomorrow}</b><span class="bn">কালকের review</span></div></div>
-  <details class="card"><summary class="bn">Settings ও backup</summary>
-  <p class="bn small">উচ্চারণের voice:</p><select id="voiceSel" data-act="voice"></select>
-  <p class="bn small" style="margin-top:14px">গতি: <b id="rateLbl">${S.meta.rate}</b></p><input type="range" min="0.7" max="1.2" step="0.05" value="${S.meta.rate}" data-act="rate">
-  <div class="row" style="margin-top:12px"><button data-act="testVoice">🔊 শুনে দেখো</button><button data-act="chatOpen">💬 AI সহায়ক</button></div>
-  <p class="bn small mute" style="margin-top:14px">${S.db&&S.uid?"✓ Progress তোমার Claude account-এ sync হচ্ছে।":"Progress শুধু এই device-এ save হচ্ছে।"}</p>
-  <div class="row"><button data-act="export">Progress copy করো</button><button data-act="importOpen">Progress বসাও</button></div>
+  <div class="card stat"><div><b>${doneCount()}</b><span class="bn">Lessons done</span></div><div><b>${k}</b><span class="bn">Already known</span></div><div><b>${tomorrow}</b><span class="bn">Review tomorrow</span></div></div>
+  <details class="card"><summary class="bn">Settings and backup</summary>
+  <p class="bn small">Pronunciation voice:</p><select id="voiceSel" data-act="voice"></select>
+  <p class="bn small" style="margin-top:14px">Speed: <b id="rateLbl">${S.meta.rate}</b></p><input type="range" min="0.7" max="1.2" step="0.05" value="${S.meta.rate}" data-act="rate">
+  <div class="row" style="margin-top:12px"><button data-act="testVoice">🔊 Test voice</button><button data-act="chatOpen">💬 AI helper</button></div>
+  <p class="bn small mute" style="margin-top:14px">${S.db&&S.uid?"✓ Progress is syncing to your Claude account.":"Progress is saved on this device only."}</p>
+  <div class="row"><button data-act="export">Copy progress</button><button data-act="importOpen">Import progress</button></div>
   </details>
-  <button class="ghost small bn" style="width:100%;border:0" data-act="about">App কীভাবে কাজ করে</button>`;
+  <button class="ghost small bn" style="width:100%;border:0" data-act="about">How the app works</button>`;
 }
 
 function contentCard(){
   const B=S.ui.bulk||{};const g=genCount();const N=NL();
-  if(S.bundle)return `<div class="card small bn" style="margin-top:12px">✓ সব content app-এর ভেতরে তৈরি আছে (${g}/${N} lesson)। এখন AI লাগবে না।</div>`;
+  if(S.bundle)return `<div class="card small bn" style="margin-top:12px">✓ All content is built into the app (${g}/${N} lessons). AI is not needed now.</div>`;
   const left=N-g;const mins=Math.round(left*1.2);
-  return `<details class="card" style="margin-top:12px" ${B.run||g<N?"open":""}><summary class="bn">Content তৈরি (একবারের কাজ) · ${g}/${N}</summary>
-  <p class="bn small mute">এক click-এ সব lesson-এর শব্দ, sentence আর passage তৈরি হয়ে এই app-এ save হবে। তারপর Export করে file-টা রাখলে app আর Claude-এর ওপর নির্ভর করবে না।</p>
+  return `<details class="card" style="margin-top:12px" ${B.run||g<N?"open":""}><summary class="bn">Generate content (one-time) · ${g}/${N}</summary>
+  <p class="bn small mute">One tap generates words, sentences and passages for every lesson and saves them in this app. Export the file afterwards and the app no longer depends on Claude.</p>
   <div class="bar"><i style="width:${(g/N*100).toFixed(1)}%"></i></div>
-  ${B.run?`<p class="bn small">Lesson ${B.cur||"…"} তৈরি হচ্ছে… <span class="mute">(এই পাতা খোলা রাখো, screen বন্ধ কোরো না)</span></p>`:""}
+  ${B.run?`<p class="bn small">Generating Lesson ${B.cur||"…"}… <span class="mute">(keep this page open and the screen on)</span></p>`:""}
   ${B.msg?`<p class="bn small" style="color:var(--warn)">${esc(B.msg)}</p>`:""}
-  ${!aiReady()&&S.syncReady?`<p class="bn small" style="color:var(--warn)">AI এখানে চালু নেই। claude.ai-তে sign in করে link খোলো।</p>`:""}
-  <div class="grid2">${B.run?`<button data-act="bulkStop">■ থামাও</button>`:`<button class="pri" data-act="bulkStart" ${left?"":"disabled"}>${g?"চালিয়ে যাও":"সব তৈরি করো"}</button>`}<button data-act="exportContent" ${g?"":"disabled"}>⬇ Export</button></div>
-  <p class="bn small mute" style="margin-top:8px">বাকি ${left}টা, আনুমানিক ${mins>=60?Math.floor(mins/60)+" ঘণ্টা "+(mins%60)+" মিনিট":mins+" মিনিট"}। থামলে আবার "চালিয়ে যাও" চাপলে যেখানে ছিল সেখান থেকে চলবে।</p>
-  <label class="btn" style="display:block;margin-top:8px;text-align:center;cursor:pointer"><span class="bn">Export করা file বসাও</span><input type="file" accept=".json,application/json" multiple data-act="importFile" hidden></label></details>`;
+  ${!aiReady()&&S.syncReady?`<p class="bn small" style="color:var(--warn)">AI is not available here. Sign in to claude.ai and open the link.</p>`:""}
+  <div class="grid2">${B.run?`<button data-act="bulkStop">■ Stop</button>`:`<button class="pri" data-act="bulkStart" ${left?"":"disabled"}>${g?"Continue":"Generate all"}</button>`}<button data-act="exportContent" ${g?"":"disabled"}>⬇ Export</button></div>
+  <p class="bn small mute" style="margin-top:8px">${left} left, about ${mins>=60?Math.floor(mins/60)+" h "+(mins%60)+" min":mins+" min"}. If you stop, press "Continue" to resume where you left off.</p>
+  <label class="btn" style="display:block;margin-top:8px;text-align:center;cursor:pointer"><span class="bn">Import exported file</span><input type="file" accept=".json,application/json" multiple data-act="importFile" hidden></label></details>`;
 }
 /* lessons list */
 function vLessons(){
@@ -772,14 +773,14 @@ function vLessons(){
   for(let n=1;n<=N;n++){const o=ls[n];const d=!!(o&&o.d);const started=!!o&&!d&&(o.i>0||o.s!=="learn");
     if(f==="done"&&!d||f==="todo"&&d)continue;
     const ws=planWords(n);
-    rows.push(`<button class="item" data-act="openLesson" data-n="${n}" style="align-items:center;gap:12px${n===nx?";border-color:var(--acc)":""}"><span style="width:14px;height:14px;border-radius:50%;flex:none;background:${d?"var(--ok)":"var(--red)"}" aria-label="${d?"শেষ":"বাকি"}"></span><span class="grow" style="display:flex;flex-direction:column;gap:2px;text-align:left"><span>Lesson ${n}${n===nx?` <span class="tag red">পরেরটা</span>`:""}${started?` <span class="tag">চলছে</span>`:""}</span><span class="mute small" style="font-weight:400">${esc(ws.slice(0,4).join(", "))}…</span></span><span class="mute">›</span></button>`)}
-  return `<h1>Lessons</h1><p class="bn mute">${doneCount()}/${N} শেষ · <span style="color:var(--ok)">●</span> শেষ <span style="color:var(--red)">●</span> বাকি</p>
+    rows.push(`<button class="item" data-act="openLesson" data-n="${n}" style="align-items:center;gap:12px${n===nx?";border-color:var(--acc)":""}"><span style="width:14px;height:14px;border-radius:50%;flex:none;background:${d?"var(--ok)":"var(--red)"}" aria-label="${d?"Done":"To do"}"></span><span class="grow" style="display:flex;flex-direction:column;gap:2px;text-align:left"><span>Lesson ${n}${n===nx?` <span class="tag red">Next</span>`:""}${started?` <span class="tag">In progress</span>`:""}</span><span class="mute small" style="font-weight:400">${esc(ws.slice(0,4).join(", "))}…</span></span><span class="mute">›</span></button>`)}
+  return `<h1>Lessons</h1><p class="bn mute">${doneCount()}/${N} done · <span style="color:var(--ok)">●</span> Done <span style="color:var(--red)">●</span> To do</p>
   <div class="bar" style="margin:8px 0 12px"><i style="width:${(doneCount()/N*100).toFixed(1)}%;background:var(--ok)"></i></div>
-  <button class="pri wide" data-act="openLesson" data-n="${nx}">Lesson ${nx} খোলো →</button>
+  <button class="pri wide" data-act="openLesson" data-n="${nx}">Open Lesson ${nx} →</button>
   ${contentCard()}
-  <div class="chips" style="margin:12px 0">${[["all","সব"],["todo","বাকি"],["done","শেষ"]].map(([k,n])=>`<button class="chip ${f===k?"on":""}" data-act="lfilter" data-f="${k}"><span class="bn">${n}</span></button>`).join("")}</div>
-  <p class="bn small mute">যেকোনো lesson খুলতে পারো।${S.bundle?"":" প্রথমবার খুললে AI তার content তৈরি করবে।"}</p>
-  <div class="list">${rows.join("")||`<p class="bn mute">কিছু নেই।</p>`}</div>`;
+  <div class="chips" style="margin:12px 0">${[["all","All"],["todo","To do"],["done","Done"]].map(([k,n])=>`<button class="chip ${f===k?"on":""}" data-act="lfilter" data-f="${k}"><span class="bn">${n}</span></button>`).join("")}</div>
+  <p class="bn small mute">You can open any lesson.${S.bundle?"":" The first time you open one, AI generates its content."}</p>
+  <div class="list">${rows.join("")||`<p class="bn mute">Nothing here.</p>`}</div>`;
 }
 
 /* review */
@@ -787,8 +788,8 @@ function vReview(){
   const R=S.ui.rev;
   if(!R||R.done){
     const due=dueList();
-    if(R&&R.done)return `<h1 class="bn">Review শেষ ✓</h1><div class="card bn">আজ ${R.count}টা card করেছ। ভুল হয়েছিল ${R.again}টা।</div><button class="wide pri" data-act="tab" data-v="home">হোমে যাও</button>`;
-    return `<h1>Review</h1><div class="card bn">${due.length?`আজ ${due.length}টা শব্দ review করার আছে। আগে নিজে মনে করার চেষ্টা করো, তারপর উত্তর দেখো।`:"আজ review করার কিছু নেই। নতুন lesson করো!"}</div>${due.length?`<button class="pri wide" data-act="revStart">শুরু করো</button>`:""}`;
+    if(R&&R.done)return `<h1 class="bn">Review done ✓</h1><div class="card bn">You reviewed ${R.count} cards today. ${R.again} were missed.</div><button class="wide pri" data-act="tab" data-v="home">Go home</button>`;
+    return `<h1>Review</h1><div class="card bn">${due.length?`${due.length} words to review today. Try to recall first, then check the answer.`:"Nothing to review today. Start a new lesson!"}</div>${due.length?`<button class="pri wide" data-act="revStart">Start</button>`:""}`;
   }
   const w=R.q[R.i];if(!w){R.done=true;return vReview()}
   const p=P(w);const L=S.lessons[typeof p[6]==="number"?"L"+p[6]:p[6]];
@@ -797,18 +798,18 @@ function vReview(){
   const reverse=(p[4]%2===1)&&!!cd.bn;
   let front;
   if(reverse){const ex=(cd.ex||[])[p[4]%3]||"";const stem=w.slice(0,Math.max(4,w.length-2));const bl=ex?ex.replace(new RegExp("\\b"+stem+"[a-z]*","gi"),"_____"):"";
-    front=`<p class="bn small mute">এই মানের English শব্দটা বলো</p><p class="bnmean">${esc(cd.bn)}</p>${bl&&bl!==ex?`<p>${esc(bl)}</p>`:""}`}
-  else front=`<p class="bn small mute">মানে মনে করো, আর মনে মনে একটা sentence বানাও</p><div class="row"><div class="word grow">${esc(w)}</div><button class="say" data-act="say" data-t="${esc(w)}">🔊</button></div>`;
+    front=`<p class="bn small mute">Say the English word with this meaning</p><p class="bnmean">${esc(cd.bn)}</p>${bl&&bl!==ex?`<p>${esc(bl)}</p>`:""}`}
+  else front=`<p class="bn small mute">Recall the meaning, and make up a sentence in your head</p><div class="row"><div class="word grow">${esc(w)}</div><button class="say" data-act="say" data-t="${esc(w)}">🔊</button></div>`;
   return `<div class="row"><h1 class="grow">Review</h1><span class="mute">${R.i+1}/${R.q.length}</span></div><div class="bar"><i style="width:${(R.i/R.q.length*100).toFixed(1)}%"></i></div>
   <div class="card" style="min-height:200px">${R.show?(reverse?front+`<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">`:"")+wordCard(w,cd):front}</div>
-  ${R.show?`<div class="grid4">${[["ভুলেছি",0],["কঠিন",1],["ঠিক",2],["সহজ",3]].map(([n,g])=>`<button class="${g===2?"pri":""}" data-act="revRate" data-g="${g}"><span class="bn">${n}</span><small>${nextIvl(w,g)} দিন</small></button>`).join("")}</div>`:`<button class="pri wide" data-act="revShow">উত্তর দেখো</button>`}`;
+  ${R.show?`<div class="grid4">${[["Forgot",0],["Hard",1],["Good",2],["Easy",3]].map(([n,g])=>`<button class="${g===2?"pri":""}" data-act="revRate" data-g="${g}"><span class="bn">${n}</span><small>${nextIvl(w,g)} d</small></button>`).join("")}</div>`:`<button class="pri wide" data-act="revShow">Show answer</button>`}`;
 }
 
 /* words */
 function vWords(){
   const f=S.ui.wf||"all";
-  return `<h1 class="bn">শব্দ</h1><input id="wq" type="search" placeholder="শব্দ খোঁজো…" value="${esc(S.ui.wq||"")}" data-act="wsearch" autocomplete="off" autocapitalize="off">
-  <div class="chips" style="margin:10px 0">${[["all","সব"],["l","শিখছি"],["m","পাকা"],["k","জানা"],["new","বাকি"]].map(([k,n])=>`<button class="chip ${f===k?"on":""}" data-act="wfilter" data-f="${k}"><span class="bn">${n}</span></button>`).join("")}</div>
+  return `<h1 class="bn">Words</h1><input id="wq" type="search" placeholder="Search words…" value="${esc(S.ui.wq||"")}" data-act="wsearch" autocomplete="off" autocapitalize="off">
+  <div class="chips" style="margin:10px 0">${[["all","All"],["l","Learning"],["m","Mastered"],["k","Known"],["new","New"]].map(([k,n])=>`<button class="chip ${f===k?"on":""}" data-act="wfilter" data-f="${k}"><span class="bn">${n}</span></button>`).join("")}</div>
   <div class="list" id="wlist"></div>`;
 }
 function renderWordList(){
@@ -816,8 +817,8 @@ function renderWordList(){
   for(const p of S.pool){const w=p[0];if(q&&!w.startsWith(q))continue;const pr=S.prog[w];
     const st=!pr?"new":pr[0]==="k"?"k":pr[2]>=21?"m":"l";
     if(f!=="all"&&f!==st&&!(f==="l"&&st==="m"))continue;out.push([w,st,p[1]]);if(out.length>=150)break}
-  const lab={new:"",k:"জানা",l:"শিখছি",m:"পাকা ✓"};
-  box.innerHTML=out.length?out.map(([w,st,t])=>`<button class="item" data-act="wopen" data-w="${esc(w)}"><span>${esc(w)} ${t==="A"?`<span class="tag A">Ac</span>`:""}</span><span class="mute bn small">${lab[st]}</span></button>`).join("")+(out.length>=150?`<p class="bn small mute">প্রথম 150টা দেখাচ্ছে। খুঁজে আরও পাবে।</p>`:""):`<p class="bn mute">কিছু পাওয়া যায়নি।</p>`;
+  const lab={new:"",k:"Known",l:"Learning",m:"Mastered ✓"};
+  box.innerHTML=out.length?out.map(([w,st,t])=>`<button class="item" data-act="wopen" data-w="${esc(w)}"><span>${esc(w)} ${t==="A"?`<span class="tag A">Ac</span>`:""}</span><span class="mute bn small">${lab[st]}</span></button>`).join("")+(out.length>=150?`<p class="bn small mute">Showing the first 150. Search to find more.</p>`:""):`<p class="bn mute">Nothing found.</p>`;
 }
 async function openWord(w){
   const pr=S.prog[w];const p=S.pool[S.idx[w]]||[w,"",0,"",""];let cd=null;const ln=lessonOf(w);
@@ -826,11 +827,11 @@ async function openWord(w){
   cd=cd||{bn:"",def:p[3]||"",ex:[],col:[]};
   const st=!pr?"new":pr[0];
   sheet(`<div class="card" style="margin-top:0">${wordCard(w,cd)}</div>
-  ${pr&&pr[0]==="l"?`<p class="bn small mute">পরের review: ${pr[1]<=today()?"আজ":pr[1]-today()+" দিন পরে"} · ভুল হয়েছে ${pr[5]} বার</p>`:""}
-  ${st==="k"?`<button class="wide" data-act="unknow" data-w="${esc(w)}">আসলে জানি না, শেখার list-এ ফেরত দাও</button>`:""}
-  ${st==="new"?`<button class="wide" data-act="setknow" data-w="${esc(w)}">এটা আমি জানি, বাদ দাও</button>`:""}
-  ${ln?`<button class="wide sec" style="margin-top:8px" data-act="openLesson" data-n="${ln}">Lesson ${ln} খোলো</button>`:""}
-  <button class="wide" style="margin-top:8px" data-act="closeSheet">বন্ধ করো</button>`);
+  ${pr&&pr[0]==="l"?`<p class="bn small mute">Next review: ${pr[1]<=today()?"today":"in "+(pr[1]-today())+" days"} · missed ${pr[5]} times</p>`:""}
+  ${st==="k"?`<button class="wide" data-act="unknow" data-w="${esc(w)}">I do not know it, move back to learning</button>`:""}
+  ${st==="new"?`<button class="wide" data-act="setknow" data-w="${esc(w)}">I know this, skip it</button>`:""}
+  ${ln?`<button class="wide sec" style="margin-top:8px" data-act="openLesson" data-n="${ln}">Open Lesson ${ln}</button>`:""}
+  <button class="wide" style="margin-top:8px" data-act="closeSheet">Close</button>`);
 }
 /* ---------- AI helper (OpenRouter) + chat history (IndexedDB) ---------- */
 const CDB={db:null,
@@ -899,8 +900,8 @@ function chatCtx(){
 function mdLite(t){return esc(t).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>")}
 function chatMsgsHTML(){
   const cm=S.ui.cm||[];
-  if(!cm.length)return `<p class="bn small mute" style="margin:6px 0">যেকোনো প্রশ্ন করো। যেমন: "এই শব্দ কখন বলব?", "affect আর effect-এর পার্থক্য কী?"। আমি শেষ ৩টা প্রশ্ন-উত্তর মনে রাখি।</p>`;
-  return cm.map(m=>`<div class="cq bn">${esc(m.q)}</div><div class="ca">${m.a==null?(m.err?`<span style="color:var(--red)">${esc(m.err)}</span>`:`<span class="mute">লিখছে…</span>`):mdLite(m.a)}${m.model?`<div class="mute small" style="margin-top:4px">${esc(m.model)}</div>`:""}</div>`).join("");
+  if(!cm.length)return `<p class="bn small mute" style="margin:6px 0">Ask anything. For example: "When do I use this word?" or "What is the difference between affect and effect?" I remember the last 3 exchanges.</p>`;
+  return cm.map(m=>`<div class="cq bn">${esc(m.q)}</div><div class="ca">${m.a==null?(m.err?`<span style="color:var(--red)">${esc(m.err)}</span>`:`<span class="mute">Typing…</span>`):mdLite(m.a)}${m.model?`<div class="mute small" style="margin-top:4px">${esc(m.model)}</div>`:""}</div>`).join("");
 }
 function chatOpen(ctx){
   S.ui.chatOn=true;S.ui.chatMode=ORCFG().key?"chat":"set";S.ui.chatCtx=ctx===undefined?chatCtx():ctx;S.ui.cm=[];chatRender();chatLoadThread();
@@ -917,23 +918,23 @@ function chatRender(){
   const head=(t,btns)=>`<div class="row" style="margin-bottom:8px"><b class="bn grow" style="font-size:18px">${t}</b>${btns}</div>`;
   if(m==="chat"){
     const cx_=S.ui.chatCtx;
-    h=head("💬 জিজ্ঞেস করো",`<button class="small ghost" data-act="chatHist">ইতিহাস</button><button class="small ghost" data-act="chatSet">⚙️</button><button class="small ghost" data-act="chatClose">✕</button>`)
-     +(cx_?`<p class="small"><span class="tag red">শব্দ: ${esc(cx_.w)}</span> <button class="small ghost" data-act="chatNoCtx">সাধারণ chat-এ যাও</button></p>`:`<p class="small"><span class="tag">সাধারণ chat</span></p>`)
+    h=head("💬 Ask AI",`<button class="small ghost" data-act="chatHist">History</button><button class="small ghost" data-act="chatSet">⚙️</button><button class="small ghost" data-act="chatClose">✕</button>`)
+     +(cx_?`<p class="small"><span class="tag red">Word: ${esc(cx_.w)}</span> <button class="small ghost" data-act="chatNoCtx">Go to general chat</button></p>`:`<p class="small"><span class="tag">General chat</span></p>`)
      +`<div id="cmsgs" style="max-height:42vh;overflow:auto">${chatMsgsHTML()}</div>
-     <textarea id="cq" rows="2" placeholder="প্রশ্ন লেখো (বাংলা বা English)" style="width:100%;margin-top:8px"></textarea>
-     <button class="pri wide" style="margin-top:6px" data-act="chatSend">পাঠাও</button>`;
+     <textarea id="cq" rows="2" placeholder="Type your question (Bangla or English)" style="width:100%;margin-top:8px"></textarea>
+     <button class="pri wide" style="margin-top:6px" data-act="chatSend">Send</button>`;
   }else if(m==="hist"){
-    h=head("📜 ইতিহাস",`<button class="small ghost" data-act="chatBack">← ফিরে যাও</button><button class="small ghost" data-act="chatClose">✕</button>`)
-     +`<select id="hword" data-act="histWord" style="width:100%;margin-bottom:6px"><option value="*">সব শব্দ</option></select><input id="hq" type="search" placeholder="খোঁজো" style="width:100%" data-act="histSearch"><div id="hlist"></div><button class="wide ghost" style="margin-top:10px" data-act="chatClear">সব ইতিহাস মুছে ফেলো</button>`;
+    h=head("📜 History",`<button class="small ghost" data-act="chatBack">← Back</button><button class="small ghost" data-act="chatClose">✕</button>`)
+     +`<select id="hword" data-act="histWord" style="width:100%;margin-bottom:6px"><option value="*">All words</option></select><input id="hq" type="search" placeholder="Search" style="width:100%" data-act="histSearch"><div id="hlist"></div><button class="wide ghost" style="margin-top:10px" data-act="chatClear">Clear all history</button>`;
   }else{
     const cfg=ORCFG();
-    h=head("⚙️ AI settings",ORCFG().key?`<button class="small ghost" data-act="chatBack">← ফিরে যাও</button><button class="small ghost" data-act="chatClose">✕</button>`:`<button class="small ghost" data-act="chatClose">✕</button>`)
-     +`<p class="bn small">এই feature-এর জন্য OpenRouter-এর একটা key লাগে। একবারই বসাতে হবে:</p>
-     <ol class="bn small" style="padding-left:18px"><li>Chrome-এ <b>openrouter.ai</b> খুলে sign up করো।</li><li><b>Keys</b> থেকে <b>Create Key</b> চাপো, তারপর key-টা copy করো।</li><li>নিচের ঘরে paste করে Save চাপো।</li></ol>
+    h=head("⚙️ AI settings",ORCFG().key?`<button class="small ghost" data-act="chatBack">← Back</button><button class="small ghost" data-act="chatClose">✕</button>`:`<button class="small ghost" data-act="chatClose">✕</button>`)
+     +`<p class="bn small">This feature needs an OpenRouter key. You only set it once:</p>
+     <ol class="bn small" style="padding-left:18px"><li>Open <b>openrouter.ai</b> in Chrome and sign up.</li><li>Go to <b>Keys</b>, tap <b>Create Key</b>, then copy the key.</li><li>Paste it in the box below and tap Save.</li></ol>
      <input id="orkey" type="password" placeholder="sk-or-..." value="${esc(cfg.key||"")}" style="width:100%" autocomplete="off">
-     <p class="bn small" style="margin-top:10px">Model:</p><select id="ormodel" style="width:100%"><option value="">Auto — সবচেয়ে সস্তা, নিজে বেছে নেবে</option>${(LS.get("ormodels")||{list:[]}).list.map(x=>`<option value="${esc(x.id)}" ${cfg.model===x.id?"selected":""}>${esc(x.id)} ${x.free?"(free)":"($"+(x.price*1e6).toFixed(2)+"/M)"}</option>`).join("")}</select>
-     <div class="row" style="margin-top:8px"><button data-act="orRefresh">Model list আনো</button><button class="pri" data-act="orSave">Save</button></div>
-     <p class="bn small mute" style="margin-top:8px">Key শুধু এই ফোনেই থাকে, কোথাও পাঠানো হয় না। Free model-এ দিনে সীমিত প্রশ্ন করা যায়। কাজ না করলে openrouter.ai/settings/privacy-তে free model-এর অনুমতি চালু আছে কি না দেখো।</p>`;
+     <p class="bn small" style="margin-top:10px">Model:</p><select id="ormodel" style="width:100%"><option value="">Auto — cheapest, picked for you</option>${(LS.get("ormodels")||{list:[]}).list.map(x=>`<option value="${esc(x.id)}" ${cfg.model===x.id?"selected":""}>${esc(x.id)} ${x.free?"(free)":"($"+(x.price*1e6).toFixed(2)+"/M)"}</option>`).join("")}</select>
+     <div class="row" style="margin-top:8px"><button data-act="orRefresh">Load model list</button><button class="pri" data-act="orSave">Save</button></div>
+     <p class="bn small mute" style="margin-top:8px">The key stays on this phone and is never sent anywhere else. Free models allow a limited number of questions per day. If it does not work, check that free models are allowed at openrouter.ai/settings/privacy.</p>`;
   }
   const sh=$("#sheet");
   if(sh){sh.firstElementChild.innerHTML=h}else sheet(h);
@@ -945,12 +946,12 @@ async function chatHistList(q){
   let all=[];try{all=await CDB.all()}catch(e){}
   const sel=$("#hword");
   if(sel){const cur=sel.value||"*";const cnt={};for(const x of all){const k=x.ctx||"";cnt[k]=(cnt[k]||0)+1}
-    sel.innerHTML=`<option value="*">সব শব্দ (${all.length})</option>`+Object.keys(cnt).sort((a,b)=>a.localeCompare(b)).map(k=>`<option value="${esc(k)}">${k?esc(k):"সাধারণ chat"} (${cnt[k]})</option>`).join("");
+    sel.innerHTML=`<option value="*">All words (${all.length})</option>`+Object.keys(cnt).sort((a,b)=>a.localeCompare(b)).map(k=>`<option value="${esc(k)}">${k?esc(k):"General chat"} (${cnt[k]})</option>`).join("");
     sel.value=[...sel.options].some(o=>o.value===cur)?cur:"*";
     if(sel.value!=="*")all=all.filter(x=>(x.ctx||"")===sel.value)}
   all=all.slice().reverse();
   if(q){const s=q.toLowerCase();all=all.filter(x=>(x.q+" "+x.a+" "+(x.ctx||"")).toLowerCase().includes(s))}
-  el.innerHTML=all.length?all.map(x=>`<details class="card" style="margin:8px 0"><summary class="bn small">${x.ctx?`<span class="tag">${esc(x.ctx)}</span> `:""}${esc(x.q.slice(0,70))}<span class="mute"> · ${new Date(x.ts).toLocaleDateString()}</span></summary><div class="ca">${mdLite(x.a)}</div><p class="mute small">${esc(x.model||"")}</p><div class="row"><button class="small ghost" data-act="chatThread" data-w="${esc(x.ctx||"")}">এই ${x.ctx?"শব্দের":"সাধারণ"} chat খোলো</button><button class="small ghost" data-act="chatDel" data-id="${x.id}">মুছো</button></div></details>`).join(""):`<p class="bn small mute">এখনও কিছু নেই।</p>`;
+  el.innerHTML=all.length?all.map(x=>`<details class="card" style="margin:8px 0"><summary class="bn small">${x.ctx?`<span class="tag">${esc(x.ctx)}</span> `:""}${esc(x.q.slice(0,70))}<span class="mute"> · ${new Date(x.ts).toLocaleDateString()}</span></summary><div class="ca">${mdLite(x.a)}</div><p class="mute small">${esc(x.model||"")}</p><div class="row"><button class="small ghost" data-act="chatThread" data-w="${esc(x.ctx||"")}">Open this ${x.ctx?"word's":"general"} chat</button><button class="small ghost" data-act="chatDel" data-id="${x.id}">Delete</button></div></details>`).join(""):`<p class="bn small mute">Nothing yet.</p>`;
 }
 async function chatSend(){
   const ta=$("#cq");const q=(ta&&ta.value||"").trim();if(!q)return;
@@ -967,7 +968,7 @@ async function chatSend(){
     try{await CDB.add({ts:Date.now(),ctx:S.ui.chatCtx&&S.ui.chatCtx.w||"",q,a:r.text,model:r.model})}catch(e){}
   }catch(e){
     item.a=null;
-    item.err=e.code==="badkey"?"Key ঠিক না। ⚙️ থেকে আবার বসাও।":e.code==="nokey"?"আগে key বসাও।":e.status===402?"Credit নেই। Free model বাছো বা OpenRouter-এ credit দাও।":e.name==="AbortError"?"সময় শেষ। আবার চেষ্টা করো।":("Error: "+(e.message||e));
+    item.err=e.code==="badkey"?"Invalid key. Re-enter it from ⚙️.":e.code==="nokey"?"Add your key first.":e.status===402?"No credit. Pick a free model or add credit on OpenRouter.":e.name==="AbortError"?"Timed out. Please try again.":("Error: "+(e.message||e));
     if(e.code==="nokey"||e.code==="badkey"){S.ui.chatBusy=false;S.ui.cm.pop();S.ui.chatMode="set";chatRender();toast(item.err);return}
   }
   S.ui.chatBusy=false;if(S.ui.chatMode==="chat")chatRender();
@@ -1007,37 +1008,37 @@ function vSpell(){
   const sp=S.ui.sp;const st=S.meta.sp||{};
   const weak=Object.keys(st).filter(w=>st[w][1]>st[w][0]).length;
   if(!sp||!sp.mode){
-    return `<div class="row"><button class="ghost" data-act="tab" data-v="home" aria-label="ফিরে যাও">←</button><h1 class="grow" style="margin:0">Spelling practice</h1></div>
-    <p class="bn small mute">লেখার অভ্যাস না থাকলে বানান মনে থাকে না। প্রতিবার ১০টা শব্দ আসে। যেগুলোয় আগে ভুল হয়েছে সেগুলো আগে আসে।</p>
-    <div class="card"><p class="bn"><b>১. শুনে লেখো</b></p><p class="bn small mute">শব্দটা শুনে বানান লেখো।</p><button class="pri wide" data-act="spellStart" data-m="listen">শুরু করো</button></div>
-    <div class="card"><p class="bn"><b>২. বাংলা দেখে লেখো</b></p><p class="bn small mute">বাংলা মানে আর সংজ্ঞা দেখে English শব্দ লেখো।</p><button class="pri wide" data-act="spellStart" data-m="bn">শুরু করো</button></div>
-    <div class="card"><p class="bn"><b>৩. Sentence শুনে লেখো</b></p><p class="bn small mute">একটা পুরো sentence শুনে হুবহু লেখো।</p><button class="pri wide" data-act="spellStart" data-m="sent">শুরু করো</button></div>
-    ${weak?`<p class="bn small mute">দুর্বল শব্দ: ${weak}টা (এগুলো আগে আসবে)</p>`:""}`;
+    return `<div class="row"><button class="ghost" data-act="tab" data-v="home" aria-label="Back">←</button><h1 class="grow" style="margin:0">Spelling practice</h1></div>
+    <p class="bn small mute">Spelling fades without writing practice. Each round has 10 words. Words you missed before come first.</p>
+    <div class="card"><p class="bn"><b>1. Listen and write</b></p><p class="bn small mute">Listen to the word and write its spelling.</p><button class="pri wide" data-act="spellStart" data-m="listen">Start</button></div>
+    <div class="card"><p class="bn"><b>2. Write from Bangla</b></p><p class="bn small mute">Read the Bangla meaning and definition, then write the English word.</p><button class="pri wide" data-act="spellStart" data-m="bn">Start</button></div>
+    <div class="card"><p class="bn"><b>3. Write a sentence</b></p><p class="bn small mute">Listen to a full sentence and write it exactly.</p><button class="pri wide" data-act="spellStart" data-m="sent">Start</button></div>
+    ${weak?`<p class="bn small mute">Weak words: ${weak} (these come first)</p>`:""}`;
   }
   if(sp.loading)return `<div class="spin"></div>`;
-  if(!sp.q.length)return `<div class="card"><p class="bn">এখন practice করার মতো শব্দ নেই। আগে একটা lesson-এর শব্দ দেখো।</p><button class="wide" data-act="spellExit">← ফিরে যাও</button></div>`;
+  if(!sp.q.length)return `<div class="card"><p class="bn">No words to practise yet. Study a lesson's words first.</p><button class="wide" data-act="spellExit">← Back</button></div>`;
   if(sp.i>=sp.q.length){
-    return `<h1>শেষ!</h1><div class="card" style="text-align:center"><p class="word">${sp.ok}/${sp.q.length}</p><p class="bn">${sp.ok===sp.q.length?"দারুণ! সব ঠিক।":sp.ok>=sp.q.length*.7?"ভালো হয়েছে।":"আরেকবার করলে আরও ভালো হবে।"}</p></div>
-    ${sp.miss.length?`<div class="card"><p class="bn small mute">যেগুলো ভুল হয়েছে:</p>${sp.miss.map(m=>`<p style="margin:6px 0"><button class="say" data-act="say" data-t="${esc(m.w)}">🔊</button> <b>${esc(m.w)}</b> <span class="bn mute">${esc(m.bn||"")}</span></p>`).join("")}</div>`:""}
-    <div class="grid2"><button class="pri" data-act="spellStart" data-m="${sp.mode}">আবার</button><button data-act="spellExit">মেনু</button></div>`;
+    return `<h1>Done!</h1><div class="card" style="text-align:center"><p class="word">${sp.ok}/${sp.q.length}</p><p class="bn">${sp.ok===sp.q.length?"Excellent! All correct.":sp.ok>=sp.q.length*.7?"Well done.":"Another round will help."}</p></div>
+    ${sp.miss.length?`<div class="card"><p class="bn small mute">Words you missed:</p>${sp.miss.map(m=>`<p style="margin:6px 0"><button class="say" data-act="say" data-t="${esc(m.w)}">🔊</button> <b>${esc(m.w)}</b> <span class="bnf mute">${esc(m.bn||"")}</span></p>`).join("")}</div>`:""}
+    <div class="grid2"><button class="pri" data-act="spellStart" data-m="${sp.mode}">Again</button><button data-act="spellExit">Menu</button></div>`;
   }
   const it=sp.q[sp.i];const res=sp.res;const w=it.w;const cd=it.cd;
-  const top=`<div class="row"><button class="ghost" data-act="spellExit" aria-label="বন্ধ করো">✕</button><p class="grow bn mute" style="margin:0;text-align:center">${sp.i+1} / ${sp.q.length}${it.tried?" · আবার চেষ্টা":""}</p><span class="tag">${sp.ok} ✓</span></div>`;
+  const top=`<div class="row"><button class="ghost" data-act="spellExit" aria-label="Close">✕</button><p class="grow bn mute" style="margin:0;text-align:center">${sp.i+1} / ${sp.q.length}${it.tried?" · retry":""}</p><span class="tag">${sp.ok} ✓</span></div>`;
   let prompt="";
-  if(sp.mode==="listen")prompt=`<div class="card" style="text-align:center"><p class="bn small mute">শব্দটা শুনে লেখো</p><div class="row" style="justify-content:center;gap:10px"><button class="say" data-act="spellSay" style="font-size:28px;width:64px;height:64px">🔊</button><button data-act="spellSlow">🐢 ধীরে</button></div></div>`;
-  else if(sp.mode==="bn")prompt=`<div class="card"><p class="bn small mute">এই মানের English শব্দ লেখো</p><p class="bnmean" style="font-size:26px">${esc(cd.bn||"")}</p><p class="small">${esc(cd.def||"")}</p><button class="say" data-act="spellSay" aria-label="শোনো">🔊</button></div>`;
-  else prompt=`<div class="card" style="text-align:center"><p class="bn small mute">Sentence শুনে হুবহু লেখো</p><div class="row" style="justify-content:center;gap:10px"><button class="say" data-act="spellSay" style="font-size:28px;width:64px;height:64px">🔊</button><button data-act="spellSlow">🐢 ধীরে</button></div></div>`;
-  const hint=!res&&sp.mode!=="sent"?`<button class="ghost small" data-act="spellHint">${sp.hint?esc(w[0]+" "+"_ ".repeat(w.length-1)+"("+w.length+" অক্ষর)"):"💡 ইঙ্গিত"}</button>`:"";
+  if(sp.mode==="listen")prompt=`<div class="card" style="text-align:center"><p class="bn small mute">Listen and write the word</p><div class="row" style="justify-content:center;gap:10px"><button class="say" data-act="spellSay" style="font-size:28px;width:64px;height:64px">🔊</button><button data-act="spellSlow">🐢 Slow</button></div></div>`;
+  else if(sp.mode==="bn")prompt=`<div class="card"><p class="bn small mute">Write the English word with this meaning</p><p class="bnmean" style="font-size:26px">${esc(cd.bn||"")}</p><p class="small">${esc(cd.def||"")}</p><button class="say" data-act="spellSay" aria-label="Listen">🔊</button></div>`;
+  else prompt=`<div class="card" style="text-align:center"><p class="bn small mute">Listen and write the sentence exactly</p><div class="row" style="justify-content:center;gap:10px"><button class="say" data-act="spellSay" style="font-size:28px;width:64px;height:64px">🔊</button><button data-act="spellSlow">🐢 Slow</button></div></div>`;
+  const hint=!res&&sp.mode!=="sent"?`<button class="ghost small" data-act="spellHint">${sp.hint?esc(w[0]+" "+"_ ".repeat(w.length-1)+"("+w.length+" letters)"):"💡 Hint"}</button>`:"";
   const input=res?"":(sp.mode==="sent"
-    ?`<textarea id="spin" rows="3" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="এখানে লেখো"></textarea>`
-    :`<input id="spin" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="এখানে বানান লেখো" style="width:100%;font-size:22px">`);
+    ?`<textarea id="spin" rows="3" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Write here"></textarea>`
+    :`<input id="spin" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Write the spelling here" style="width:100%;font-size:22px">`);
   let fb="";
   if(res){
-    fb=`<div class="card" style="border-color:${res.ok?"var(--ok)":"var(--red)"}"><p class="bn"><b>${res.ok?"✓ ঠিক!":(res.part?"প্রায় ঠিক":"✗ ভুল")}</b></p>${res.html}
-    ${sp.mode==="sent"?"":`<p class="bn small mute" style="margin-top:8px">${esc(cd.bn||"")} · /${esc(cd.ipa||"")}/</p>`}</div>
-    ${res.ok?"":`<button class="wide" style="margin-bottom:8px" data-act="spellRetry">↻ আবার চেষ্টা করো</button>`}
-    <button class="${res.ok?"pri ":"ghost "}wide" data-act="spellNext">${sp.i===sp.q.length-1?"ফলাফল দেখো":"পরের →"}</button>`;
-  }else fb=`<button class="pri wide" style="margin-top:10px" data-act="spellCheck">যাচাই করো</button>`;
+    fb=`<div class="card" style="border-color:${res.ok?"var(--ok)":"var(--red)"}"><p class="bn"><b>${res.ok?"✓ Correct!":(res.part?"Almost correct":"✗ Wrong")}</b></p>${res.html}
+    ${sp.mode==="sent"?"":`<p class="bnf small mute" style="margin-top:8px">${esc(cd.bn||"")} · /${esc(cd.ipa||"")}/</p>`}</div>
+    ${res.ok?"":`<button class="wide" style="margin-bottom:8px" data-act="spellRetry">↻ Try again</button>`}
+    <button class="${res.ok?"pri ":"ghost "}wide" data-act="spellNext">${sp.i===sp.q.length-1?"See results":"Next →"}</button>`;
+  }else fb=`<button class="pri wide" style="margin-top:10px" data-act="spellCheck">Check</button>`;
   return top+prompt+`<div style="margin:8px 0">${hint}</div>`+input+fb;
 }
 function spellSpeakNow(slow){const sp=S.ui.sp;if(!sp||!sp.q||sp.i>=sp.q.length)return;const it=sp.q[sp.i];speak(sp.mode==="sent"?it.sent:it.w,slow?.65:(sp.mode==="sent"?.9:.85))}
@@ -1047,18 +1048,18 @@ function spellAfter(){
   if(sp.mode!=="bn")setTimeout(()=>spellSpeakNow(false),250);
 }
 function spellCheck(){
-  const sp=S.ui.sp;const el=$("#spin");const typed=(el&&el.value||"").trim();if(!typed){toast("আগে কিছু লেখো।");return}
+  const sp=S.ui.sp;const el=$("#spin");const typed=(el&&el.value||"").trim();if(!typed){toast("Write something first.");return}
   const it=sp.q[sp.i];let ok=false,part=false,html="";
   if(sp.mode==="sent"){
     const a=spWords(typed),b=spWords(it.sent);const [fa,fb]=lcsFlags(a,b);
     const hit=fb.filter(Boolean).length;ok=hit===b.length&&a.length===b.length;part=!ok&&hit/b.length>=.8;
-    html=`<p class="small mute">সঠিক sentence:</p><p style="font-size:18px">${spRefHTML(it.sent,b,fb)}</p><p class="small mute">তোমার লেখা:</p><p>${spTypedHTML(typed,a,fa)}</p>`;
+    html=`<p class="small mute">Correct sentence:</p><p style="font-size:18px">${spRefHTML(it.sent,b,fb)}</p><p class="small mute">Your answer:</p><p>${spTypedHTML(typed,a,fa)}</p>`;
     if(!it.tried)spStat(it.w)[ok?0:1]++;
   }else{
     const t=typed.toLowerCase(),c=it.w.toLowerCase();ok=t===c;
     const [fa,fb]=lcsFlags([...t],[...c]);part=false;
     html=ok?`<p style="font-size:26px;font-weight:700;color:var(--ok)">${esc(it.w)}</p>`
-      :`<p class="small mute">সঠিক বানান:</p><p style="font-size:26px;font-weight:700">${[...it.w].map((ch,i)=>`<span style="color:${fb[i]?"var(--ok)":"var(--red)"}">${esc(ch)}</span>`).join("")}</p><p class="small mute">তোমার লেখা:</p><p style="font-size:20px">${[...typed].map((ch,i)=>`<span style="${fa[i]?"":"color:var(--red);text-decoration:line-through"}">${esc(ch)}</span>`).join("")}</p>`;
+      :`<p class="small mute">Correct spelling:</p><p style="font-size:26px;font-weight:700">${[...it.w].map((ch,i)=>`<span style="color:${fb[i]?"var(--ok)":"var(--red)"}">${esc(ch)}</span>`).join("")}</p><p class="small mute">Your answer:</p><p style="font-size:20px">${[...typed].map((ch,i)=>`<span style="${fa[i]?"":"color:var(--red);text-decoration:line-through"}">${esc(ch)}</span>`).join("")}</p>`;
     if(!it.tried)spStat(it.w)[ok?0:1]++;
   }
   if(it.tried){/* retry: score stays as first attempt */}
@@ -1096,14 +1097,14 @@ async function myMake(w,hint){
 async function myAdd(){
   const ta=$("#mw");const raw=(ta&&ta.value||"");
   const words=[...new Set(raw.split(/[,\n;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/^[a-z][a-z' -]{1,30}$/.test(x)))].slice(0,8);
-  if(!words.length){toast("একটা English শব্দ লেখো।");return}
-  if(!ORCFG().key&&!aiReady()){toast("আগে OpenRouter key বসাও।");chatOpen();return}
+  if(!words.length){toast("Enter an English word.");return}
+  if(!ORCFG().key&&!aiReady()){toast("Add your OpenRouter key first.");chatOpen();return}
   if(S.ui.myBusy)return;
   const hint=words.length===1?(($("#mh")||{}).value||"").trim():"";
   const L=myL();let added=0,fail=[];
   for(const w of words){
-    if(L.words.includes(w)){toast("“"+w+"” আগেই আছে।");continue}
-    if(S.idx[w]!==undefined&&S.prog[w]){toast("“"+w+"” মূল lesson-এ আছে।");continue}
+    if(L.words.includes(w)){toast("“"+w+"” is already in your list.");continue}
+    if(S.idx[w]!==undefined&&S.prog[w]){toast("“"+w+"” is already in the main lessons.");continue}
     S.ui.myBusy=w;render();
     try{
       const c=await myMake(w,hint);
@@ -1117,7 +1118,7 @@ async function myAdd(){
     }
   }
   S.ui.myBusy=null;render();
-  toast(added?added+"টা card তৈরি হয়েছে।"+(fail.length?" হয়নি: "+fail.join(", "):""):"Card বানানো যায়নি। আবার চেষ্টা করো।");
+  toast(added?added+" card(s) created."+(fail.length?" Failed: "+fail.join(", "):""):"Could not create the card. Please try again.");
 }
 function myDel(w){
   const L=myL();L.words=L.words.filter(x=>x!==w);delete L.cards[w];
@@ -1126,18 +1127,18 @@ function myDel(w){
 }
 async function myRegen(w){
   if(S.ui.myBusy)return;S.ui.myBusy=w;render();
-  try{const c=await myMake(w,"");if(c){myL().cards[w]=c;myPersist();toast("নতুন করে বানানো হয়েছে।")}else toast("হয়নি। আবার চেষ্টা করো।")}
-  catch(e){if(e&&(e.code==="nokey"||e.code==="badkey")){chatOpen()}else toast("হয়নি। আবার চেষ্টা করো।")}
+  try{const c=await myMake(w,"");if(c){myL().cards[w]=c;myPersist();toast("Card regenerated.")}else toast("Failed. Please try again.")}
+  catch(e){if(e&&(e.code==="nokey"||e.code==="badkey")){chatOpen()}else toast("Failed. Please try again.")}
   S.ui.myBusy=null;render();
 }
 function vMine(){
   const L=myL();const busy=S.ui.myBusy;
-  return `<div class="row"><button class="ghost" data-act="tab" data-v="home" aria-label="ফিরে যাও">←</button><h1 class="grow" style="margin:0">আমার শব্দ</h1><span class="tag">${L.words.length}</span></div>
-  <div class="card"><p class="bn small mute">নতুন শব্দ লেখো। AI মানে, উচ্চারণ, 3টা phrase আর 3টা sentence বানাবে। শব্দগুলো Review আর Spelling-এও আসবে।</p>
-  <textarea id="mw" rows="2" placeholder="যেমন: meticulous (একাধিক হলে কমা দিয়ে লেখো)" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" style="width:100%" ${busy?"disabled":""}></textarea>
-  <input id="mh" type="text" placeholder="কোন অর্থে? (ঐচ্ছিক, শুধু একটা শব্দ হলে)" style="width:100%;margin-top:6px" ${busy?"disabled":""}>
-  ${busy?`<div class="spin"></div><p class="bn small mute" style="text-align:center">“${esc(busy)}” card বানানো হচ্ছে…</p>`:`<button class="pri wide" style="margin-top:8px" data-act="myAdd">Card বানাও</button>`}</div>
-  ${L.words.map(w=>`<div class="card">${wordCard(w,L.cards[w]||{})}<div class="row" style="margin-top:10px"><button class="small ghost" data-act="myRegen" data-w="${esc(w)}" ${busy?"disabled":""}>↻ আবার বানাও</button><button class="small ghost" data-act="myDel" data-w="${esc(w)}">🗑 মুছো</button></div></div>`).join("")||`<p class="bn small mute">এখনও কোনো শব্দ যোগ করোনি।</p>`}`;
+  return `<div class="row"><button class="ghost" data-act="tab" data-v="home" aria-label="Back">←</button><h1 class="grow" style="margin:0">My words</h1><span class="tag">${L.words.length}</span></div>
+  <div class="card"><p class="bn small mute">Enter new words. The AI will write the meaning, pronunciation, 3 phrases and 3 sentences. They also appear in Review and Spelling.</p>
+  <textarea id="mw" rows="2" placeholder="e.g. meticulous (separate several with commas)" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" style="width:100%" ${busy?"disabled":""}></textarea>
+  <input id="mh" type="text" placeholder="Which sense? (optional, single word only)" style="width:100%;margin-top:6px" ${busy?"disabled":""}>
+  ${busy?`<div class="spin"></div><p class="bn small mute" style="text-align:center">Creating card for “${esc(busy)}”…</p>`:`<button class="pri wide" style="margin-top:8px" data-act="myAdd">Create card</button>`}</div>
+  ${L.words.map(w=>`<div class="card">${wordCard(w,L.cards[w]||{})}<div class="row" style="margin-top:10px"><button class="small ghost" data-act="myRegen" data-w="${esc(w)}" ${busy?"disabled":""}>↻ Regenerate</button><button class="small ghost" data-act="myDel" data-w="${esc(w)}">🗑 Delete</button></div></div>`).join("")||`<p class="bn small mute">You have not added any words yet.</p>`}`;
 }
 /* ---------- phone back button ---------- */
 let GUARDED=false,IGNORE_POP=false;
@@ -1175,26 +1176,26 @@ function vFluency(){
   const fb=S.ui.fb&&S.ui.fb.key==="fluency"?S.ui.fb:null;const secs=[240,180,120][Math.min(F.round,2)];
   const show=F.run||F.left?F.left:secs;
   return `<h1>Fluency drill</h1>
-  <div class="card"><p class="bn small mute">প্রশ্ন</p><p style="font-size:21px;font-weight:700">${esc(F.p)}</p><div class="row"><button class="say" data-act="say" data-t="${esc(F.p)}">🔊</button><span class="grow"></span><button class="ghost" data-act="newPrompt">নতুন প্রশ্ন ↻</button></div></div>
-  <div class="card"><p class="bn small mute">এই phrase-গুলো ব্যবহার করার চেষ্টা করো:</p>${F.ch.map(([e,b])=>`<p style="margin:6px 0"><b>${esc(e)}</b> <span class="bn mute">— ${esc(b)}</span></p>`).join("")}</div>
-  <div class="card"><p class="bn small">4/3/2 পদ্ধতি: একই উত্তর প্রথমে 4 মিনিটে, তারপর 3, তারপর 2 মিনিটে জোরে বলো। প্রতিবার আরও দ্রুত আর সাবলীল হবে।</p>
+  <div class="card"><p class="bn small mute">Prompt</p><p style="font-size:21px;font-weight:700">${esc(F.p)}</p><div class="row"><button class="say" data-act="say" data-t="${esc(F.p)}">🔊</button><span class="grow"></span><button class="ghost" data-act="newPrompt">New prompt ↻</button></div></div>
+  <div class="card"><p class="bn small mute">Try to use these phrases:</p>${F.ch.map(([e,b])=>`<p style="margin:6px 0"><b>${esc(e)}</b> <span class="bnf mute">— ${esc(b)}</span></p>`).join("")}</div>
+  <div class="card"><p class="bn small">4/3/2 method: say the same answer aloud in 4 minutes, then 3, then 2. Each round gets faster and smoother.</p>
   <div class="timer" id="timer">${Math.floor(show/60)}:${String(show%60).padStart(2,"0")}</div>
   <p class="bn" style="text-align:center">Round ${Math.min(F.round,2)+1} / 3</p>
-  <div class="grid2"><button class="pri" data-act="flStart">${F.run?"চলছে…":"▶ শুরু"}</button><button data-act="flNext">${F.round>=2?"আবার শুরু ↻":"পরের round →"}</button></div></div>
-  <details class="card" ${fb?"open":""}><summary class="bn">${aiReady()?"লিখে বা বলে AI feedback নাও":"নিজের উত্তর লিখে রাখো"}</summary>${retellBox("fluency",fb)}</details>`;
+  <div class="grid2"><button class="pri" data-act="flStart">${F.run?"Running…":"▶ Start"}</button><button data-act="flNext">${F.round>=2?"Start again ↻":"Next round →"}</button></div></div>
+  <details class="card" ${fb?"open":""}><summary class="bn">${aiReady()?"Write or speak and get AI feedback":"Write down your answer"}</summary>${retellBox("fluency",fb)}</details>`;
 }
 let flTimer=null;
-function flTick(){const F=S.ui.fl;if(!F||!F.run)return;F.left--;const el=$("#timer");if(el)el.textContent=`${Math.floor(F.left/60)}:${String(F.left%60).padStart(2,"0")}`;if(F.left<=0){F.run=false;clearInterval(flTimer);toast("সময় শেষ! এবার পরের round-এ আরও দ্রুত বলো।");F.left=0;if(S.view==="fluency")render()}}
+function flTick(){const F=S.ui.fl;if(!F||!F.run)return;F.left--;const el=$("#timer");if(el)el.textContent=`${Math.floor(F.left/60)}:${String(F.left%60).padStart(2,"0")}`;if(F.left<=0){F.run=false;clearInterval(flTimer);toast("Time is up! Speak even faster in the next round.");F.left=0;if(S.view==="fluency")render()}}
 
 /* ---------- events ---------- */
 async function getFeedback(kind){
-  const ta=$("#ans");const text=(ta&&ta.value||"").trim();if(text.split(/\s+/).length<5){toast("আরেকটু বেশি লেখো (অন্তত 5টা শব্দ)।");return}
+  const ta=$("#ans");const text=(ta&&ta.value||"").trim();if(text.split(/\s+/).length<5){toast("Write a bit more (at least 5 words).");return}
   let ctx,key,task;
   if(kind==="fluency"){const F=S.ui.fl;task="Answer an IELTS-style speaking question.";ctx=`Question: ${F.p}\nSuggested phrases: ${F.ch.map(x=>x[0]).join(", ")}`;key="fluency"}
   else{const c=cx();const L=S.lessons["F"+c.n];const p=L.passages[c.pi||0];task="Retell a passage in their own words using the target words.";ctx=`Target words: ${L.words.join(", ")}\nOriginal passage (for reference only):\n${p.text}`;key=`${L.n}-${c.pi||0}`}
   S.ui.fbBusy=true;render();
   try{const v=await askJSON(feedbackPrompt(task,ctx,text),okFeedback);S.ui.fb={key,v}}
-  catch(e){toast(e&&e.code==="not_granted"?"AI-এর অনুমতি দেওয়া হয়নি।":"Feedback আনতে সমস্যা হলো। আবার চেষ্টা করো।")}
+  catch(e){toast(e&&e.code==="not_granted"?"AI access was not granted.":"Could not get feedback. Please try again.")}
   S.ui.fbBusy=false;render();
 }
 let micOn=false;
@@ -1202,10 +1203,10 @@ function toggleMic(){
   const d=S.dict;if(!d)return;
   if(micOn){d.stop().catch(()=>{});return}
   const p=d.start();
-  p.catch(e=>{micOn=false;const b=$("#micBtn");if(b)b.textContent="🎤 বলো";if(e&&e.code==="not_granted")toast("Mic-এর অনুমতি দেওয়া হয়নি।")});
+  p.catch(e=>{micOn=false;const b=$("#micBtn");if(b)b.textContent="🎤 Speak";if(e&&e.code==="not_granted")toast("Microphone access was not granted.")});
   if(!S.ui.micHooked){S.ui.micHooked=true;
     d.onFinal(({text})=>{const ta=$("#ans");if(ta){ta.value=(ta.value?ta.value.trimEnd()+" ":"")+text;keepDraft(ta)}});
-    d.onState(({state})=>{micOn=state==="listening";const b=$("#micBtn");if(b)b.textContent=micOn?"■ থামাও":"🎤 বলো"});
+    d.onState(({state})=>{micOn=state==="listening";const b=$("#micBtn");if(b)b.textContent=micOn?"■ Stop":"🎤 Speak"});
   }
 }
 function keepDraft(ta){S.ui.draft=S.ui.draft||{};S.ui.draft[ta.dataset.kind]=ta.value}
@@ -1236,7 +1237,7 @@ document.addEventListener("click",e=>{
   case"reStep":stopSpeak();c.s=b.dataset.s;if(c.s==="learn")c.i=0;c.pi=c.pi||0;S.ui.pmode="read";if(c.s==="quiz")S.ui.quiz=null;saveMeta();render();scrollTo(0,0);break;
   case"openLesson":openLesson(+b.dataset.n);break;
   case"bulkStart":bulkRun();break;
-  case"bulkStop":if(S.ui.bulk)S.ui.bulk.run=false;toast("থামানো হচ্ছে… চলমান lesson শেষ হলে থামবে।");break;
+  case"bulkStop":if(S.ui.bulk)S.ui.bulk.run=false;toast("Stopping… it will stop after the current lesson.");break;
   case"exportContent":exportContent();break;
   case"expPart":expPart(b.dataset.i);break;
   case"lfilter":S.ui.lf=b.dataset.f;render();break;
@@ -1249,7 +1250,7 @@ document.addEventListener("click",e=>{
   case"lpPick":if(S.ui.lp){S.ui.lp.i=+b.dataset.i;S.ui.lp.auto=false;lpStop();lpApply()}break;
   case"mineOpen":S.view="mine";render();scrollTo(0,0);break;
   case"myAdd":myAdd();break;
-  case"myDel":if(confirm("এই শব্দ মুছে ফেলবে?"))myDel(b.dataset.w);break;
+  case"myDel":if(confirm("Delete this word?"))myDel(b.dataset.w);break;
   case"myRegen":myRegen(b.dataset.w);break;
   case"spellOpen":S.ui.sp=null;S.view="spell";render();scrollTo(0,0);break;
   case"spellStart":spellStart(b.dataset.m);break;
@@ -1270,9 +1271,9 @@ document.addEventListener("click",e=>{
   case"chatThread":{const w=b.dataset.w;chatOpen(w?ctxFor(w):null);break}
   case"chatSend":chatSend();break;
   case"chatDel":CDB.del(+b.dataset.id).then(()=>chatHistList(($("#hq")||{}).value||""));break;
-  case"chatClear":if(confirm("সব chat ইতিহাস মুছে যাবে। ঠিক আছে?"))CDB.clear().then(()=>{S.ui.cm=[];chatHistList("")});break;
-  case"orSave":{const k=($("#orkey").value||"").trim(),m=$("#ormodel").value;if(!k){toast("Key লেখো।");break}LS.set("or",{key:k,model:m});toast("Save হয়েছে।");S.ui.chatMode="chat";chatRender();break}
-  case"orRefresh":orList(true).then(()=>{const k=($("#orkey")||{}).value,m=($("#ormodel")||{}).value;const c=ORCFG();LS.set("or",{key:k||c.key||"",model:m||c.model||""});chatRender();toast("Model list এসেছে।")}).catch(e=>toast("Model list আনা যায়নি: "+e.message));break;
+  case"chatClear":if(confirm("This will delete all chat history. Continue?"))CDB.clear().then(()=>{S.ui.cm=[];chatHistList("")});break;
+  case"orSave":{const k=($("#orkey").value||"").trim(),m=$("#ormodel").value;if(!k){toast("Enter a key.");break}LS.set("or",{key:k,model:m});toast("Saved.");S.ui.chatMode="chat";chatRender();break}
+  case"orRefresh":orList(true).then(()=>{const k=($("#orkey")||{}).value,m=($("#ormodel")||{}).value;const c=ORCFG();LS.set("or",{key:k||c.key||"",model:m||c.model||""});chatRender();toast("Model list loaded.")}).catch(e=>toast("Could not load the model list: "+e.message));break;
   case"stop":S.ui.playTok=(S.ui.playTok||0)+1;stopSpeak();break;
   case"testVoice":speak("Hello! I reckon you're making brilliant progress with your English.");break;
   case"gen":generate(c.n);break;
@@ -1289,9 +1290,9 @@ document.addEventListener("click",e=>{
   case"shadowAuto":{const L=S.lessons["F"+c.n];const ss=splitSent(L.passages[c.pi||0].text);playSeq(ss.slice(S.ui.sh||0),1.25,S.ui.sh||0);break}
   case"shadowOne":{S.ui.playTok=(S.ui.playTok||0)+1;const L=S.lessons["F"+c.n];const ss=splitSent(L.passages[c.pi||0].text);S.ui.sh=+b.dataset.i;document.querySelectorAll(".sent").forEach((x,k)=>x.classList.toggle("now",k===S.ui.sh));speak(ss[S.ui.sh].replace(/^[A-Z][a-z]+:\s*/,""));break}
   case"gloss":{const L=S.lessons["F"+c.n];const m=b.dataset.w;const w=L.words.concat(L.review||[]).find(x=>m.startsWith(x.slice(0,Math.max(3,x.length-(x.length>4&&/e$/.test(x)?1:0)))))||m;const cd=L.cards[w];
-    if(cd)sheet(`<div class="card" style="margin-top:0">${wordCard(w,cd)}</div><button class="wide" data-act="closeSheet">বন্ধ করো</button>`);
+    if(cd)sheet(`<div class="card" style="margin-top:0">${wordCard(w,cd)}</div><button class="wide" data-act="closeSheet">Close</button>`);
     else{const pr=S.prog[w];if(pr)openWord(w);else speak(w)}break}
-  case"pDone":{const L=S.lessons["F"+c.n];L.pd=L.pd||[false,false,false];L.pd[c.pi||0]=true;saveLesson(L);const nx=L.pd.findIndex(x=>!x);if(nx>=0){c.pi=nx;S.ui.pmode="read";saveMeta();toast("দারুণ! পরের passage।")}render();scrollTo(0,0);break}
+  case"pDone":{const L=S.lessons["F"+c.n];L.pd=L.pd||[false,false,false];L.pd[c.pi||0]=true;saveLesson(L);const nx=L.pd.findIndex(x=>!x);if(nx>=0){c.pi=nx;S.ui.pmode="read";saveMeta();toast("Great! On to the next passage.")}render();scrollTo(0,0);break}
   case"finish":stopSpeak();finishLesson();scrollTo(0,0);break;
   case"feedback":getFeedback(b.dataset.kind);break;
   case"mic":toggleMic();break;
@@ -1301,14 +1302,14 @@ document.addEventListener("click",e=>{
   case"wfilter":S.ui.wf=b.dataset.f;render();break;
   case"wopen":openWord(b.dataset.w);break;
   case"closeSheet":closeSheet();break;
-  case"unknow":{const w=b.dataset.w;delete S.prog[w];saveProg([w]);closeSheet();renderWordList();toast("শেখার list-এ ফেরত গেছে।");break}
-  case"setknow":{const w=b.dataset.w;setP(w,["k",0,0,2.5,0,0,0]);saveProg([w]);closeSheet();renderWordList();toast("বাদ দেওয়া হলো।");break}
+  case"unknow":{const w=b.dataset.w;delete S.prog[w];saveProg([w]);closeSheet();renderWordList();toast("Moved back to your learning list.");break}
+  case"setknow":{const w=b.dataset.w;setP(w,["k",0,0,2.5,0,0,0]);saveProg([w]);closeSheet();renderWordList();toast("Skipped.");break}
   case"newPrompt":clearInterval(flTimer);S.ui.fl=null;render();break;
   case"flStart":{const F=S.ui.fl;if(F.run)break;F.left=F.left||[240,180,120][Math.min(F.round,2)];F.run=true;clearInterval(flTimer);flTimer=setInterval(flTick,1000);render();break}
   case"flNext":{const F=S.ui.fl;clearInterval(flTimer);F.run=false;F.left=0;F.round=F.round>=2?0:F.round+1;render();break}
-  case"export":{const data=JSON.stringify({meta:S.meta,prog:S.prog,my:LS.get("my")});navigator.clipboard.writeText(data).then(()=>toast("Copy হয়েছে।")).catch(()=>sheet(`<p class="bn">নিচের লেখা copy করে রাখো:</p><textarea readonly>${esc(data)}</textarea><button class="wide" data-act="closeSheet">বন্ধ করো</button>`));break}
-  case"importOpen":sheet(`<p class="bn">আগে copy করা progress এখানে paste করো:</p><textarea id="imp"></textarea><button class="pri wide" style="margin-top:8px" data-act="importDo">বসাও</button><button class="wide" style="margin-top:8px" data-act="closeSheet">বাতিল</button>`);break;
-  case"importDo":{try{const d=JSON.parse($("#imp").value);if(!d.meta||!d.prog)throw 0;S.meta=Object.assign(newMeta(),d.meta);S.prog=d.prog;if(d.my&&d.my.words){S.lessons.MY=myLesson(d.my);save("my",d.my)}saveProg(Object.keys(S.prog));saveMeta();closeSheet();render();toast("Progress বসানো হয়েছে।")}catch(err){toast("লেখাটা ঠিক না।")}break}
+  case"export":{const data=JSON.stringify({meta:S.meta,prog:S.prog,my:LS.get("my")});navigator.clipboard.writeText(data).then(()=>toast("Copied.")).catch(()=>sheet(`<p class="bn">Copy the text below and keep it:</p><textarea readonly>${esc(data)}</textarea><button class="wide" data-act="closeSheet">Close</button>`));break}
+  case"importOpen":sheet(`<p class="bn">Paste the progress you copied earlier:</p><textarea id="imp"></textarea><button class="pri wide" style="margin-top:8px" data-act="importDo">Import</button><button class="wide" style="margin-top:8px" data-act="closeSheet">Cancel</button>`);break;
+  case"importDo":{try{const d=JSON.parse($("#imp").value);if(!d.meta||!d.prog)throw 0;S.meta=Object.assign(newMeta(),d.meta);S.prog=d.prog;if(d.my&&d.my.words){S.lessons.MY=myLesson(d.my);save("my",d.my)}saveProg(Object.keys(S.prog));saveMeta();closeSheet();render();toast("Progress imported.")}catch(err){toast("Invalid text.")}break}
   }
 });
 boot();
