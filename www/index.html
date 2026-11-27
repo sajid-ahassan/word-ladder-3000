@@ -158,7 +158,7 @@ async function boot(){
   S.pool.forEach((p,i)=>S.idx[p[0]]=i);
   try{const r=await fetch("lessons.json");if(r.ok){const b=await r.json();if(b&&b.lessons&&Object.keys(b.lessons).length)S.bundle=b.lessons}}catch(e){}
   if(!S.bundle&&window.BUNDLE)S.bundle=window.BUNDLE;
-  setTimeout(()=>toast(getNT()?"App v8 ✓ ফোনের নিজের voice চালু":"App v8 · native voice পাওয়া যায়নি | Capacitor="+(typeof window.Capacitor)+" bridge="+(typeof window.androidBridge)),1200);
+  setTimeout(()=>toast(getNT()?"App v9 ✓ ফোনের নিজের voice চালু":"App v9 · native voice পাওয়া যায়নি | Capacitor="+(typeof window.Capacitor)+" bridge="+(typeof window.androidBridge)),1200);
   try{const r=await fetch("audio/index.json");if(r.ok){const a=await r.json();if(Array.isArray(a)&&a.length)CLIPS=new Set(a)}}catch(e){}
   S.meta=LS.get("meta")||newMeta();
   const mig=migrate();
@@ -519,7 +519,8 @@ function wordCard(w,cd){
   ${cd.bn?`<p class="bnmean" style="margin-top:10px">${esc(cd.bn)}</p>`:""}
   ${cd.def?`<p>${esc(cd.def)}</p>`:""}
   ${cd.col&&cd.col.length?`<div class="chips" style="margin:10px 0">${cd.col.map(x=>`<button class="chip" data-act="say" data-t="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:""}
-  ${cd.ex&&cd.ex.length?`<ul class="ex">${exList(cd)}</ul>`:""}`;
+  ${cd.ex&&cd.ex.length?`<ul class="ex">${exList(cd)}</ul>`:""}
+  <button class="small ghost" style="margin-top:8px" data-act="chatWord" data-w="${esc(w)}">💬 এই শব্দ নিয়ে প্রশ্ন</button>`;
 }
 function vLearn(L){
   const c=cx();const i=Math.min(c.i||0,L.words.length-1);const w=L.words[i];const cd=L.cards[w]||{};
@@ -744,7 +745,14 @@ function chatSystem(ctx){
   if(ctx&&ctx.w)s+=" The learner is currently studying the word \""+ctx.w+"\""+(ctx.bn?" (Bangla meaning: "+ctx.bn+")":"")+(ctx.def?", meaning: "+ctx.def:"")+". Treat questions as being about this word unless they clearly say otherwise.";
   return s;
 }
+function ctxFor(w){
+  try{const p=S.prog[w];const L=(p&&S.lessons[p[6]])||(S.lessons.MY&&S.lessons.MY.cards[w]?S.lessons.MY:null);
+    let cd=L&&L.cards&&L.cards[w];
+    if(!cd&&S.bundle){for(const k in S.bundle){if(S.bundle[k].cards&&S.bundle[k].cards[w]){cd=S.bundle[k].cards[w];break}}}
+    return{w,bn:cd&&cd.bn,def:cd&&cd.def}}catch(e){return{w}}
+}
 function chatCtx(){
+  try{if(S.view==="review"&&S.ui.rev&&!S.ui.rev.done){const w=S.ui.rev.q[S.ui.rev.i];if(w)return ctxFor(w)}}catch(e){}
   try{if(S.view==="lesson"&&S.ui.ln){const c=cx();const L=S.lessons["F"+S.ui.ln];if(L&&c&&c.s==="learn"){const w=L.words[Math.min(c.i||0,L.words.length-1)];const cd=L.cards[w]||{};return{w,bn:cd.bn,def:cd.def}}}}catch(e){}
   return null;
 }
@@ -754,8 +762,15 @@ function chatMsgsHTML(){
   if(!cm.length)return `<p class="bn small mute" style="margin:6px 0">যেকোনো প্রশ্ন করো। যেমন: "এই শব্দ কখন বলব?", "affect আর effect-এর পার্থক্য কী?"। আমি শেষ ৩টা প্রশ্ন-উত্তর মনে রাখি।</p>`;
   return cm.map(m=>`<div class="cq bn">${esc(m.q)}</div><div class="ca">${m.a==null?(m.err?`<span style="color:var(--red)">${esc(m.err)}</span>`:`<span class="mute">লিখছে…</span>`):mdLite(m.a)}${m.model?`<div class="mute small" style="margin-top:4px">${esc(m.model)}</div>`:""}</div>`).join("");
 }
-function chatOpen(){
-  S.ui.chatMode=ORCFG().key?"chat":"set";S.ui.cm=S.ui.cm||[];S.ui.chatCtx=chatCtx();chatRender();
+function chatOpen(ctx){
+  S.ui.chatMode=ORCFG().key?"chat":"set";S.ui.chatCtx=ctx===undefined?chatCtx():ctx;S.ui.cm=[];chatRender();chatLoadThread();
+}
+const chatThread=()=>S.ui.chatCtx&&S.ui.chatCtx.w||"";
+async function chatLoadThread(){
+  const t=chatThread();let all=[];try{all=await CDB.all()}catch(e){}
+  if(chatThread()!==t)return;
+  S.ui.cm=all.filter(x=>(x.ctx||"")===t).slice(-6).map(x=>({q:x.q,a:x.a,model:x.model}));
+  if(S.ui.chatMode==="chat")chatRender();
 }
 function chatRender(){
   const m=S.ui.chatMode;let h="";
@@ -763,13 +778,13 @@ function chatRender(){
   if(m==="chat"){
     const cx_=S.ui.chatCtx;
     h=head("💬 জিজ্ঞেস করো",`<button class="small ghost" data-act="chatHist">ইতিহাস</button><button class="small ghost" data-act="chatSet">⚙️</button><button class="small ghost" data-act="chatClose">✕</button>`)
-     +(cx_?`<p class="small"><span class="tag red">শব্দ: ${esc(cx_.w)}</span> <button class="small ghost" data-act="chatNoCtx">বাদ দাও</button></p>`:"")
+     +(cx_?`<p class="small"><span class="tag red">শব্দ: ${esc(cx_.w)}</span> <button class="small ghost" data-act="chatNoCtx">সাধারণ chat-এ যাও</button></p>`:`<p class="small"><span class="tag">সাধারণ chat</span></p>`)
      +`<div id="cmsgs" style="max-height:42vh;overflow:auto">${chatMsgsHTML()}</div>
      <textarea id="cq" rows="2" placeholder="প্রশ্ন লেখো (বাংলা বা English)" style="width:100%;margin-top:8px"></textarea>
      <button class="pri wide" style="margin-top:6px" data-act="chatSend">পাঠাও</button>`;
   }else if(m==="hist"){
     h=head("📜 ইতিহাস",`<button class="small ghost" data-act="chatBack">← ফিরে যাও</button><button class="small ghost" data-act="chatClose">✕</button>`)
-     +`<input id="hq" type="search" placeholder="খোঁজো" style="width:100%" data-act="histSearch"><div id="hlist"></div><button class="wide ghost" style="margin-top:10px" data-act="chatClear">সব ইতিহাস মুছে ফেলো</button>`;
+     +`<select id="hword" data-act="histWord" style="width:100%;margin-bottom:6px"><option value="*">সব শব্দ</option></select><input id="hq" type="search" placeholder="খোঁজো" style="width:100%" data-act="histSearch"><div id="hlist"></div><button class="wide ghost" style="margin-top:10px" data-act="chatClear">সব ইতিহাস মুছে ফেলো</button>`;
   }else{
     const cfg=ORCFG();
     h=head("⚙️ AI settings",ORCFG().key?`<button class="small ghost" data-act="chatBack">← ফিরে যাও</button><button class="small ghost" data-act="chatClose">✕</button>`:`<button class="small ghost" data-act="chatClose">✕</button>`)
@@ -788,9 +803,14 @@ function chatRender(){
 async function chatHistList(q){
   const el=$("#hlist");if(!el)return;
   let all=[];try{all=await CDB.all()}catch(e){}
+  const sel=$("#hword");
+  if(sel){const cur=sel.value||"*";const cnt={};for(const x of all){const k=x.ctx||"";cnt[k]=(cnt[k]||0)+1}
+    sel.innerHTML=`<option value="*">সব শব্দ (${all.length})</option>`+Object.keys(cnt).sort((a,b)=>a.localeCompare(b)).map(k=>`<option value="${esc(k)}">${k?esc(k):"সাধারণ chat"} (${cnt[k]})</option>`).join("");
+    sel.value=[...sel.options].some(o=>o.value===cur)?cur:"*";
+    if(sel.value!=="*")all=all.filter(x=>(x.ctx||"")===sel.value)}
   all=all.slice().reverse();
   if(q){const s=q.toLowerCase();all=all.filter(x=>(x.q+" "+x.a+" "+(x.ctx||"")).toLowerCase().includes(s))}
-  el.innerHTML=all.length?all.map(x=>`<details class="card" style="margin:8px 0"><summary class="bn small">${x.ctx?`<span class="tag">${esc(x.ctx)}</span> `:""}${esc(x.q.slice(0,70))}<span class="mute"> · ${new Date(x.ts).toLocaleDateString()}</span></summary><div class="ca">${mdLite(x.a)}</div><p class="mute small">${esc(x.model||"")}</p><button class="small ghost" data-act="chatDel" data-id="${x.id}">মুছো</button></details>`).join(""):`<p class="bn small mute">এখনও কিছু নেই।</p>`;
+  el.innerHTML=all.length?all.map(x=>`<details class="card" style="margin:8px 0"><summary class="bn small">${x.ctx?`<span class="tag">${esc(x.ctx)}</span> `:""}${esc(x.q.slice(0,70))}<span class="mute"> · ${new Date(x.ts).toLocaleDateString()}</span></summary><div class="ca">${mdLite(x.a)}</div><p class="mute small">${esc(x.model||"")}</p><div class="row"><button class="small ghost" data-act="chatThread" data-w="${esc(x.ctx||"")}">এই ${x.ctx?"শব্দের":"সাধারণ"} chat খোলো</button><button class="small ghost" data-act="chatDel" data-id="${x.id}">মুছো</button></div></details>`).join(""):`<p class="bn small mute">এখনও কিছু নেই।</p>`;
 }
 async function chatSend(){
   const ta=$("#cq");const q=(ta&&ta.value||"").trim();if(!q)return;
@@ -798,7 +818,7 @@ async function chatSend(){
   const item={q,a:null};S.ui.cm.push(item);if(S.ui.cm.length>20)S.ui.cm.shift();
   chatRender();
   try{
-    let past=[];try{past=(await CDB.all()).slice(-3)}catch(e){}
+    let past=[];try{const t=chatThread();past=(await CDB.all()).filter(x=>(x.ctx||"")===t).slice(-3)}catch(e){}
     const msgs=[{role:"system",content:chatSystem(S.ui.chatCtx)}];
     for(const h of past){msgs.push({role:"user",content:h.q},{role:"assistant",content:h.a})}
     msgs.push({role:"user",content:q});
@@ -1037,7 +1057,7 @@ document.addEventListener("input",e=>{
   if(t.dataset.act==="wsearch"){S.ui.wq=t.value;renderWordList()}
   if(t.dataset.act==="rate"){S.meta.rate=+t.value;const l=$("#rateLbl");if(l)l.textContent=t.value}
 });
-document.addEventListener("change",e=>{const t=e.target;if(t.dataset.act==="importFile"&&t.files&&t.files.length){(async()=>{for(const f of t.files)await importContent(f);t.value=""})();return}if(t.dataset.act==="rate")saveMeta();if(t.dataset.act==="voice"){if(getNT()&&!VOICES.length){S.meta.ntvoice=t.value}else S.meta.voice=t.value;saveMeta();speak("Hello! Is this voice okay for you?")}});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.act==="importFile"&&t.files&&t.files.length){(async()=>{for(const f of t.files)await importContent(f);t.value=""})();return}if(t.dataset.act==="rate")saveMeta();if(t.dataset.act==="histWord")chatHistList(($("#hq")||{}).value||"");if(t.dataset.act==="voice"){if(getNT()&&!VOICES.length){S.meta.ntvoice=t.value}else S.meta.voice=t.value;saveMeta();speak("Hello! Is this voice okay for you?")}});
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b||b.tagName==="SELECT"||b.tagName==="INPUT"&&b.type!=="button")return;
   const a=b.dataset.act,c=S.ui.ln?cx():null;
@@ -1073,7 +1093,9 @@ document.addEventListener("click",e=>{
   case"chatBack":S.ui.chatMode="chat";chatRender();break;
   case"chatHist":S.ui.chatMode="hist";chatRender();break;
   case"chatSet":S.ui.chatMode="set";chatRender();break;
-  case"chatNoCtx":S.ui.chatCtx=null;chatRender();break;
+  case"chatNoCtx":S.ui.chatCtx=null;S.ui.cm=[];chatRender();chatLoadThread();break;
+  case"chatWord":chatOpen(ctxFor(b.dataset.w));break;
+  case"chatThread":{const w=b.dataset.w;chatOpen(w?ctxFor(w):null);break}
   case"chatSend":chatSend();break;
   case"chatDel":CDB.del(+b.dataset.id).then(()=>chatHistList(($("#hq")||{}).value||""));break;
   case"chatClear":if(confirm("সব chat ইতিহাস মুছে যাবে। ঠিক আছে?"))CDB.clear().then(()=>{S.ui.cm=[];chatHistList("")});break;
