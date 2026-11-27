@@ -193,6 +193,7 @@ async function pull(){
 
 /* ---------- speech ---------- */
 let VOICES=[];
+const NT=(()=>{try{return window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()?Capacitor.registerPlugin("TextToSpeech"):null}catch(e){return null}})();
 function initVoices(){
   if(!("speechSynthesis" in window))return;
   const load=()=>{VOICES=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(S.view==="home")renderSettingsVoices()};
@@ -207,6 +208,11 @@ function pickVoice(){
 function speak(text,rate){
   return new Promise(res=>{
     const r=rate||S.meta.rate||0.95;
+    if(NT){
+      NT.stop().catch(()=>{}).then(()=>NT.speak({text,lang:"en-GB",rate:Math.max(.5,Math.min(1.5,r)),pitch:1,volume:1,category:"playback"}))
+        .then(()=>res(true)).catch(()=>{toast("ফোনে English voice পাওয়া যায়নি। Settings → Text-to-speech থেকে Google voice ঠিক করো।");res(false)});
+      return;
+    }
     if("speechSynthesis" in window&&(VOICES.length||speechSynthesis.getVoices().length)){
       try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-GB";u.rate=r;u.onend=()=>res(true);u.onerror=()=>res(false);speechSynthesis.speak(u);return}catch(e){}
     }
@@ -214,7 +220,7 @@ function speak(text,rate){
     toast("এই browser-এ audio নেই। Chrome বা Safari-তে link খোলো।");res(false);
   });
 }
-function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}try{S.tts&&S.tts.stop()}catch(e){}}
+function stopSpeak(){try{NT&&NT.stop().catch(()=>{})}catch(e){}try{speechSynthesis.cancel()}catch(e){}try{S.tts&&S.tts.stop()}catch(e){}}
 
 /* ---------- SRS ---------- */
 function P(w){return S.prog[w]}
@@ -441,6 +447,7 @@ function vHome(){
 }
 function renderSettingsVoices(){
   const sel=$("#voiceSel");if(!sel)return;const cur=pickVoice();
+  if(NT&&!VOICES.length){sel.innerHTML=`<option>ফোনের English (UK) voice</option>`;return}
   if(!VOICES.length){sel.innerHTML=`<option>${S.tts?"Claude voice":"এই browser-এ voice পাওয়া যায়নি"}</option>`;return}
   const list=VOICES.slice().sort((a,b)=>(/GB/i.test(b.lang)-/GB/i.test(a.lang)));
   sel.innerHTML=list.map(v=>`<option value="${esc(v.name)}" ${cur&&cur.name===v.name?"selected":""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("");
