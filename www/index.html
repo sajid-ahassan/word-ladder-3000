@@ -153,6 +153,7 @@ async function boot(){
   S.pool.forEach((p,i)=>S.idx[p[0]]=i);
   try{const r=await fetch("lessons.json");if(r.ok){const b=await r.json();if(b&&b.lessons&&Object.keys(b.lessons).length)S.bundle=b.lessons}}catch(e){}
   if(!S.bundle&&window.BUNDLE)S.bundle=window.BUNDLE;
+  try{const r=await fetch("audio/index.json");if(r.ok){const a=await r.json();if(Array.isArray(a)&&a.length)CLIPS=new Set(a)}}catch(e){}
   S.meta=LS.get("meta")||newMeta();
   const mig=migrate();
   for(let i=0;i<16;i++){const b=LS.get("p"+i);if(b&&b.w)Object.assign(S.prog,b.w)}
@@ -193,6 +194,13 @@ async function pull(){
 
 /* ---------- speech ---------- */
 let VOICES=[];
+let CLIPS=null,CLIPA=null;
+function ah(s){let a=0x811c9dc5,b=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a^=c;a=Math.imul(a,16777619)>>>0;b=(Math.imul(b,33)+c)>>>0}return a.toString(16).padStart(8,"0")+b.toString(16).padStart(8,"0")}
+function playClip(text,r){return new Promise(res=>{
+  const k=ah(String(text).trim());if(!CLIPS||!CLIPS.has(k))return res(null);
+  try{const a=new Audio("audio/"+k+".ogg");CLIPA=a;a.preservesPitch=true;a.playbackRate=Math.max(.6,Math.min(1.3,(r||.95)/.95));
+    a.onended=()=>res(true);a.onerror=()=>res(null);const p=a.play();if(p&&p.catch)p.catch(()=>res(null))}catch(e){res(null)}
+})}
 const NT=(()=>{try{return window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()?Capacitor.registerPlugin("TextToSpeech"):null}catch(e){return null}})();
 function initVoices(){
   if(!("speechSynthesis" in window))return;
@@ -208,6 +216,12 @@ function pickVoice(){
 function speak(text,rate){
   return new Promise(res=>{
     const r=rate||S.meta.rate||0.95;
+    if(CLIPS){playClip(text,r).then(ok=>{if(ok)res(true);else speakFallback(text,r,res)});return}
+    speakFallback(text,r,res);
+  });
+}
+function speakFallback(text,r,res){
+  {
     if(NT){
       NT.stop().catch(()=>{}).then(()=>NT.speak({text,lang:"en-GB",rate:Math.max(.5,Math.min(1.5,r)),pitch:1,volume:1,category:"playback"}))
         .then(()=>res(true)).catch(()=>{toast("ফোনে English voice পাওয়া যায়নি। Settings → Text-to-speech থেকে Google voice ঠিক করো।");res(false)});
@@ -218,9 +232,9 @@ function speak(text,rate){
     }
     if(S.tts){S.tts.speak(text,{language:"en",rate:Math.max(.7,Math.min(1.5,r))}).then(()=>res(true)).catch(()=>res(false));return}
     toast("এই browser-এ audio নেই। Chrome বা Safari-তে link খোলো।");res(false);
-  });
+  }
 }
-function stopSpeak(){try{NT&&NT.stop().catch(()=>{})}catch(e){}try{speechSynthesis.cancel()}catch(e){}try{S.tts&&S.tts.stop()}catch(e){}}
+function stopSpeak(){try{if(CLIPA){CLIPA.pause();CLIPA=null}}catch(e){}try{NT&&NT.stop().catch(()=>{})}catch(e){}try{speechSynthesis.cancel()}catch(e){}try{S.tts&&S.tts.stop()}catch(e){}}
 
 /* ---------- SRS ---------- */
 function P(w){return S.prog[w]}
