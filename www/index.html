@@ -599,8 +599,8 @@ function vQuiz(L){
   if(Q.i>=Q.qs.length){return lessonTop("Quiz")+`<div class="card" style="text-align:center"><p class="word">✓</p><p class="bn">Quiz শেষ! ভুল হয়েছে ${Q.wrong}টা।</p></div><button class="pri wide" data-act="toPassage">Passage practice শুরু →</button>`}
   const q=Q.qs[Q.i];const lab=q.kind==="blank"?"খালি জায়গায় কোন শব্দ বসবে?":q.kind==="bn"?"এই মানের English শব্দ কোনটা?":"এই সংজ্ঞার শব্দ কোনটা?";
   return lessonTop(`Quiz ${Q.i+1}/${Q.qs.length}`)+`<div class="card"><p class="bn small mute">${lab}</p><p class="${q.kind==="bn"?"bnmean":""}" style="font-size:${q.kind==="bn"?24:19}px">${esc(q.q)}</p></div>
-  ${q.opts.map(o=>`<button class="opt ${Q.ans?o===q.w?"right":o===Q.ans?"wrong":"":""}" data-act="quizAns" data-w="${esc(o)}" ${Q.ans?"disabled":""}>${esc(o)}</button>`).join("")}
-  ${Q.ans?`<div class="card small"><b>${esc(q.w)}</b> — <span class="bn">${esc((L.cards[q.w]||{}).bn||"")}</span> <button class="say" data-act="say" data-t="${esc(q.w)}">🔊</button></div><button class="pri wide" data-act="quizNext">পরের →</button>`:""}`;
+  ${q.opts.map(o=>`<button class="opt ${Q.ans?o===q.w?"right":o===Q.ans?"wrong":"":(Q.bad||[]).includes(o)?"wrong":""}" data-act="quizAns" data-w="${esc(o)}" ${Q.ans||(Q.bad||[]).includes(o)?"disabled":""}>${esc(o)}</button>`).join("")}
+  ${Q.ans?`<div class="card small"><b>${esc(q.w)}</b> — <span class="bn">${esc((L.cards[q.w]||{}).bn||"")}</span> <button class="say" data-act="say" data-t="${esc(q.w)}">🔊</button></div>${Q.ans!==q.w?`<button class="wide" style="margin-bottom:8px" data-act="quizRetry">↻ আবার চেষ্টা করো</button>`:""}<button class="${Q.ans===q.w?"pri ":"ghost "}wide" data-act="quizNext">পরের →</button>`:""}`;
 }
 function markText(text,words){
   const stems=words.map(w=>w.length>4?w.slice(0,w.length-(/e$/.test(w)?1:0)):w).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
@@ -1022,7 +1022,7 @@ function vSpell(){
     <div class="grid2"><button class="pri" data-act="spellStart" data-m="${sp.mode}">আবার</button><button data-act="spellExit">মেনু</button></div>`;
   }
   const it=sp.q[sp.i];const res=sp.res;const w=it.w;const cd=it.cd;
-  const top=`<div class="row"><button class="ghost" data-act="spellExit" aria-label="বন্ধ করো">✕</button><p class="grow bn mute" style="margin:0;text-align:center">${sp.i+1} / ${sp.q.length}</p><span class="tag">${sp.ok} ✓</span></div>`;
+  const top=`<div class="row"><button class="ghost" data-act="spellExit" aria-label="বন্ধ করো">✕</button><p class="grow bn mute" style="margin:0;text-align:center">${sp.i+1} / ${sp.q.length}${it.tried?" · আবার চেষ্টা":""}</p><span class="tag">${sp.ok} ✓</span></div>`;
   let prompt="";
   if(sp.mode==="listen")prompt=`<div class="card" style="text-align:center"><p class="bn small mute">শব্দটা শুনে লেখো</p><div class="row" style="justify-content:center;gap:10px"><button class="say" data-act="spellSay" style="font-size:28px;width:64px;height:64px">🔊</button><button data-act="spellSlow">🐢 ধীরে</button></div></div>`;
   else if(sp.mode==="bn")prompt=`<div class="card"><p class="bn small mute">এই মানের English শব্দ লেখো</p><p class="bnmean" style="font-size:26px">${esc(cd.bn||"")}</p><p class="small">${esc(cd.def||"")}</p><button class="say" data-act="spellSay" aria-label="শোনো">🔊</button></div>`;
@@ -1035,7 +1035,8 @@ function vSpell(){
   if(res){
     fb=`<div class="card" style="border-color:${res.ok?"var(--ok)":"var(--red)"}"><p class="bn"><b>${res.ok?"✓ ঠিক!":(res.part?"প্রায় ঠিক":"✗ ভুল")}</b></p>${res.html}
     ${sp.mode==="sent"?"":`<p class="bn small mute" style="margin-top:8px">${esc(cd.bn||"")} · /${esc(cd.ipa||"")}/</p>`}</div>
-    <button class="pri wide" data-act="spellNext">${sp.i===sp.q.length-1?"ফলাফল দেখো":"পরের →"}</button>`;
+    ${res.ok?"":`<button class="wide" style="margin-bottom:8px" data-act="spellRetry">↻ আবার চেষ্টা করো</button>`}
+    <button class="${res.ok?"pri ":"ghost "}wide" data-act="spellNext">${sp.i===sp.q.length-1?"ফলাফল দেখো":"পরের →"}</button>`;
   }else fb=`<button class="pri wide" style="margin-top:10px" data-act="spellCheck">যাচাই করো</button>`;
   return top+prompt+`<div style="margin:8px 0">${hint}</div>`+input+fb;
 }
@@ -1052,15 +1053,16 @@ function spellCheck(){
     const a=spWords(typed),b=spWords(it.sent);const [fa,fb]=lcsFlags(a,b);
     const hit=fb.filter(Boolean).length;ok=hit===b.length&&a.length===b.length;part=!ok&&hit/b.length>=.8;
     html=`<p class="small mute">সঠিক sentence:</p><p style="font-size:18px">${spRefHTML(it.sent,b,fb)}</p><p class="small mute">তোমার লেখা:</p><p>${spTypedHTML(typed,a,fa)}</p>`;
-    spStat(it.w)[ok?0:1]++;
+    if(!it.tried)spStat(it.w)[ok?0:1]++;
   }else{
     const t=typed.toLowerCase(),c=it.w.toLowerCase();ok=t===c;
     const [fa,fb]=lcsFlags([...t],[...c]);part=false;
     html=ok?`<p style="font-size:26px;font-weight:700;color:var(--ok)">${esc(it.w)}</p>`
       :`<p class="small mute">সঠিক বানান:</p><p style="font-size:26px;font-weight:700">${[...it.w].map((ch,i)=>`<span style="color:${fb[i]?"var(--ok)":"var(--red)"}">${esc(ch)}</span>`).join("")}</p><p class="small mute">তোমার লেখা:</p><p style="font-size:20px">${[...typed].map((ch,i)=>`<span style="${fa[i]?"":"color:var(--red);text-decoration:line-through"}">${esc(ch)}</span>`).join("")}</p>`;
-    spStat(it.w)[ok?0:1]++;
+    if(!it.tried)spStat(it.w)[ok?0:1]++;
   }
-  if(ok){sp.ok++;markDay("r",1)}else{sp.bad++;sp.miss.push({w:it.w,bn:it.cd.bn})}
+  if(it.tried){/* retry: score stays as first attempt */}
+  else if(ok){sp.ok++;markDay("r",1)}else{sp.bad++;sp.miss.push({w:it.w,bn:it.cd.bn})}
   sp.res={ok,part,html};saveMeta();render();
 }
 function spRefHTML(sentence,b,fb){let k=0;return sentence.split(/\s+/).map(tok=>{const ws=spWords(tok);if(!ws.length)return esc(tok);const hit=fb[k];k+=ws.length;return `<span style="color:${hit?"var(--ok)":"var(--red)"}">${esc(tok)}</span>`}).join(" ")}
@@ -1256,6 +1258,7 @@ document.addEventListener("click",e=>{
   case"spellSlow":spellSpeakNow(true);break;
   case"spellHint":S.ui.sp.hint=true;{const v=($("#spin")||{}).value||"";render();const e=$("#spin");if(e)e.value=v}break;
   case"spellCheck":spellCheck();break;
+  case"spellRetry":{const sp=S.ui.sp;sp.q[sp.i].tried=true;sp.res=null;sp.hint=false;render();break}
   case"spellNext":stopSpeak();S.ui.sp.i++;S.ui.sp.res=null;S.ui.sp.hint=false;render();scrollTo(0,0);break;
   case"chatOpen":chatOpen();break;
   case"chatClose":closeSheet();break;
@@ -1277,7 +1280,8 @@ document.addEventListener("click",e=>{
   case"learnPrev":c.i=Math.max(0,(c.i||0)-1);saveMeta();render();scrollTo(0,0);break;
   case"learnNext":{const L=S.lessons["F"+c.n];if((c.i||0)>=L.words.length-1){c.s="quiz";S.ui.quiz=null}else c.i=(c.i||0)+1;saveMeta();render();scrollTo(0,0);break}
   case"quizAns":{const Q=S.ui.quiz;const q=Q.qs[Q.i];Q.ans=b.dataset.w;if(Q.ans!==q.w){Q.wrong++;if(!q.again)Q.qs.push(Object.assign({},q,{again:true,opts:shuffle(q.opts)}))}render();break}
-  case"quizNext":S.ui.quiz.i++;S.ui.quiz.ans=null;render();break;
+  case"quizRetry":{const Q=S.ui.quiz;Q.bad=(Q.bad||[]).concat(Q.ans);Q.ans=null;render();break}
+  case"quizNext":S.ui.quiz.i++;S.ui.quiz.ans=null;S.ui.quiz.bad=[];render();break;
   case"toPassage":c.s="passage";c.pi=0;S.ui.pmode="read";saveMeta();render();scrollTo(0,0);break;
   case"pTab":stopSpeak();c.pi=+b.dataset.i;S.ui.sh=0;saveMeta();render();scrollTo(0,0);break;
   case"pMode":stopSpeak();S.ui.pmode=b.dataset.m;S.ui.sh=0;render();break;
