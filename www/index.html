@@ -158,7 +158,7 @@ async function boot(){
   S.pool.forEach((p,i)=>S.idx[p[0]]=i);
   try{const r=await fetch("lessons.json");if(r.ok){const b=await r.json();if(b&&b.lessons&&Object.keys(b.lessons).length)S.bundle=b.lessons}}catch(e){}
   if(!S.bundle&&window.BUNDLE)S.bundle=window.BUNDLE;
-  setTimeout(()=>toast(getNT()?"App v9 ✓ ফোনের নিজের voice চালু":"App v9 · native voice পাওয়া যায়নি | Capacitor="+(typeof window.Capacitor)+" bridge="+(typeof window.androidBridge)),1200);
+  setTimeout(()=>toast(getNT()?"App v10 ✓ ফোনের নিজের voice চালু":"App v10 · native voice পাওয়া যায়নি | Capacitor="+(typeof window.Capacitor)+" bridge="+(typeof window.androidBridge)),1200);
   try{const r=await fetch("audio/index.json");if(r.ok){const a=await r.json();if(Array.isArray(a)&&a.length)CLIPS=new Set(a)}}catch(e){}
   S.meta=LS.get("meta")||newMeta();
   const mig=migrate();
@@ -457,6 +457,7 @@ function render(){
   if(v==="home")renderSettingsVoices();
   if(v==="words")renderWordList();
   if(v==="spell")spellAfter();
+  syncGuard();
 }
 function ring(pct){const r=44,c=2*Math.PI*r;return `<svg width="110" height="110" viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--red)" stroke-width="12" stroke-linecap="${pct>0.005?"round":"butt"}" stroke-dasharray="${(c*pct).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 55 55)"/><text x="55" y="61" text-anchor="middle" font-size="20" font-weight="800" fill="var(--ink)">${Math.round(pct*100)}%</text></svg>`}
 function vHome(){
@@ -763,7 +764,7 @@ function chatMsgsHTML(){
   return cm.map(m=>`<div class="cq bn">${esc(m.q)}</div><div class="ca">${m.a==null?(m.err?`<span style="color:var(--red)">${esc(m.err)}</span>`:`<span class="mute">লিখছে…</span>`):mdLite(m.a)}${m.model?`<div class="mute small" style="margin-top:4px">${esc(m.model)}</div>`:""}</div>`).join("");
 }
 function chatOpen(ctx){
-  S.ui.chatMode=ORCFG().key?"chat":"set";S.ui.chatCtx=ctx===undefined?chatCtx():ctx;S.ui.cm=[];chatRender();chatLoadThread();
+  S.ui.chatOn=true;S.ui.chatMode=ORCFG().key?"chat":"set";S.ui.chatCtx=ctx===undefined?chatCtx():ctx;S.ui.cm=[];chatRender();chatLoadThread();
 }
 const chatThread=()=>S.ui.chatCtx&&S.ui.chatCtx.w||"";
 async function chatLoadThread(){
@@ -997,8 +998,35 @@ function vMine(){
   ${busy?`<div class="spin"></div><p class="bn small mute" style="text-align:center">“${esc(busy)}” card বানানো হচ্ছে…</p>`:`<button class="pri wide" style="margin-top:8px" data-act="myAdd">Card বানাও</button>`}</div>
   ${L.words.map(w=>`<div class="card">${wordCard(w,L.cards[w]||{})}<div class="row" style="margin-top:10px"><button class="small ghost" data-act="myRegen" data-w="${esc(w)}" ${busy?"disabled":""}>↻ আবার বানাও</button><button class="small ghost" data-act="myDel" data-w="${esc(w)}">🗑 মুছো</button></div></div>`).join("")||`<p class="bn small mute">এখনও কোনো শব্দ যোগ করোনি।</p>`}`;
 }
-function sheet(html){closeSheet();const d=document.createElement("div");d.className="sheet";d.id="sheet";d.innerHTML=`<div role="dialog" aria-modal="true">${html}</div>`;d.addEventListener("click",e=>{if(e.target===d)closeSheet()});document.body.appendChild(d)}
-function closeSheet(){const s=$("#sheet");if(s)s.remove()}
+/* ---------- phone back button ---------- */
+let GUARDED=false,IGNORE_POP=false;
+function isDeep(){return !!$("#sheet")||(S.view!=="home"&&S.view!=="landing")}
+function syncGuard(){
+  const deep=isDeep();
+  if(deep&&!GUARDED){
+    if(IGNORE_POP){setTimeout(syncGuard,60);return}
+    try{history.pushState({a:1},"")}catch(e){}GUARDED=true;
+  }else if(!deep&&GUARDED){
+    GUARDED=false;IGNORE_POP=true;try{history.back()}catch(e){IGNORE_POP=false}
+    setTimeout(()=>{IGNORE_POP=false},400);
+  }
+}
+function appBack(){
+  const sh=$("#sheet");
+  if(sh){
+    if(S.ui.chatOn&&S.ui.chatMode&&S.ui.chatMode!=="chat"&&(S.ui.chatMode!=="set"||ORCFG().key)){S.ui.chatMode="chat";chatRender();return}
+    closeSheet();return;
+  }
+  if(S.view==="lesson"){stopSpeak();saveMeta();S.view="lessons";render();scrollTo(0,0);return}
+  if(S.view==="spell"&&S.ui.sp&&S.ui.sp.mode){stopSpeak();S.ui.sp=null;render();scrollTo(0,0);return}
+  if(S.view!=="home"&&S.view!=="landing"){stopSpeak();S.view="home";render();scrollTo(0,0)}
+}
+window.addEventListener("popstate",()=>{
+  if(IGNORE_POP){IGNORE_POP=false;return}
+  GUARDED=false;appBack();syncGuard();
+});
+function sheet(html){closeSheet(true);const d=document.createElement("div");d.className="sheet";d.id="sheet";d.innerHTML=`<div role="dialog" aria-modal="true">${html}</div>`;d.addEventListener("click",e=>{if(e.target===d)closeSheet()});document.body.appendChild(d);syncGuard()}
+function closeSheet(quiet){const s=$("#sheet");if(s)s.remove();if(!quiet){S.ui.chatOn=false;syncGuard()}}
 
 /* fluency */
 function vFluency(){
