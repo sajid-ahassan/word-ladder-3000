@@ -153,6 +153,7 @@ async function boot(){
   S.pool.forEach((p,i)=>S.idx[p[0]]=i);
   try{const r=await fetch("lessons.json");if(r.ok){const b=await r.json();if(b&&b.lessons&&Object.keys(b.lessons).length)S.bundle=b.lessons}}catch(e){}
   if(!S.bundle&&window.BUNDLE)S.bundle=window.BUNDLE;
+  setTimeout(()=>toast(NT?"App v3 ✓ ফোনের নিজের voice চালু":"App v3 · native voice পাওয়া যায়নি (Capacitor নেই)"),1200);
   try{const r=await fetch("audio/index.json");if(r.ok){const a=await r.json();if(Array.isArray(a)&&a.length)CLIPS=new Set(a)}}catch(e){}
   S.meta=LS.get("meta")||newMeta();
   const mig=migrate();

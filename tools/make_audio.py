@@ -88,19 +88,51 @@ def write_ogg(ffmpeg, samples, sr, path):
     if r.returncode != 0:
         raise RuntimeError(r.stderr.decode(errors="ignore")[:300])
 
+def finish():
+    """Run after all workers are finished: writes index.json and packs everything into one zip."""
+    import zipfile
+    items = collect()
+    keys = [ah(t) for t, _, _ in items]
+    have = [k for k in keys if os.path.exists(os.path.join(OUT, k + ".ogg")) and os.path.getsize(os.path.join(OUT, k + ".ogg")) > 200]
+    json.dump(have, open(os.path.join(OUT, "index.json"), "w"))
+    print("Clips ready: %d of %d" % (len(have), len(keys)))
+    zp = os.path.join(HERE, "audio_pack.zip")
+    with zipfile.ZipFile(zp, "w", zipfile.ZIP_STORED) as z:
+        for k in have:
+            z.write(os.path.join(OUT, k + ".ogg"), "audio/" + k + ".ogg")
+        z.write(os.path.join(OUT, "index.json"), "audio/index.json")
+    print("Packed:", zp, "(%d MB)" % (os.path.getsize(zp) // 1048576))
+    if len(have) < len(keys):
+        print("Some clips are still missing. Run make_audio.bat again, then finish again.")
+
 def main():
+    if "--finish" in sys.argv:
+        return finish()
     items = collect()
     print("Total clips:", len(items))
+    part, nparts = 0, 1
+    if "--part" in sys.argv:
+        part, nparts = [int(x) for x in sys.argv[sys.argv.index("--part") + 1].split("/")]
+        items = items[part::nparts]
+        print("Worker %d of %d: %d clips" % (part + 1, nparts, len(items)))
     if "--list" in sys.argv:
         return
     os.makedirs(OUT, exist_ok=True)
     from kokoro_onnx import Kokoro
-    k = Kokoro(download(MODEL), download(VOICES))
+    model_path, voices_path = download(MODEL), download(VOICES)
+    try:
+        import onnxruntime as rt
+        opts = rt.SessionOptions()
+        opts.intra_op_num_threads = max(2, (os.cpu_count() or 8) // nparts)
+        sess = rt.InferenceSession(model_path, sess_options=opts, providers=["CPUExecutionProvider"])
+        k = Kokoro.from_session(sess, voices_path)
+    except Exception as e:
+        print("(using default settings)", e)
+        k = Kokoro(model_path, voices_path)
     ff = encoder()
-    index_path = os.path.join(OUT, "index.json")
     done, t0, made = [], time.time(), 0
     def save_index():
-        json.dump(done, open(index_path, "w"))
+        pass
     for i, (text, voice, speed) in enumerate(items):
         key = ah(text)
         path = os.path.join(OUT, key + ".ogg")
@@ -123,4 +155,11 @@ def main():
     print("DONE. Clips:", len(done), "of", len(items))
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        print("\nSomething went wrong. Send a screenshot of this window to Claude.")
+        if sys.stdin and sys.stdin.isatty():
+            input("Press Enter to close...")
