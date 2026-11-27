@@ -1,0 +1,6 @@
+{
+  "appId": "com.sajid.wordladder",
+  "appName": "Word Ladder",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Word Ladder 3000</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: calm, encouraging coach; short Bangla instructions, English words large.
+IDEA: a pocket study card deck with a British stamp — each word is a card you turn.
+PICTURE: the current card / task fills the first screen; progress ring on home.
+COLOUR and TYPE: white ground, ink, pillar-box red accent, Union blue support; Figtree for English, Hind Siliguri for Bangla.
+LAYOUT: one column, max 560px, sticky bottom tab bar, 48px targets, safe-area padding.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1216);--card:light-dark(#f5f6f8,#181c22);--line:light-dark(#e3e6ea,#2a3038);
+--ink:light-dark(#16181d,#eef0f3);--mute:light-dark(#5d6470,#9aa3af);
+--red:light-dark(#c8102e,#ff5a6a);--blue:light-dark(#012169,#9db8ff);--ok:light-dark(#1f7a4d,#5fd39a);--warn:light-dark(#a15c00,#ffb454)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 Figtree,"Hind Siliguri",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.bn{font-family:"Hind Siliguri",Figtree,sans-serif}
+#app{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:30px;line-height:1.1;margin:6px 0 4px;font-weight:800;text-wrap:balance}
+h2{font-size:20px;margin:18px 0 8px;font-weight:800}
+p{margin:6px 0}
+.mute{color:var(--mute)}.small{font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+button,.btn{font:600 16px/1.2 Figtree,"Hind Siliguri",sans-serif;min-height:48px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--red);border-color:var(--red);color:light-dark(#fff,#16181d)}
+.grid4 button.pri small{color:inherit;opacity:.85}
+button.sec{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0f1216)}
+button.ghost{background:transparent}
+button.wide{width:100%}
+button:disabled{opacity:.5}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.grid4 button{padding:10px 4px;font-size:15px}
+.grid4 small{display:block;font-weight:400;font-size:12px;color:var(--mute);margin-top:2px}
+input,textarea,select{font:16px/1.4 Figtree,"Hind Siliguri",sans-serif;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:130px;resize:vertical}
+.word{font-size:40px;font-weight:800;line-height:1.05;letter-spacing:-.5px;overflow-wrap:anywhere}
+.ipa{color:var(--mute);font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--line);color:var(--ink)}
+.tag.A{background:var(--blue);color:light-dark(#fff,#0f1216)}
+.tag.red{background:var(--red);color:#fff}
+.bnmean{font-family:"Hind Siliguri",sans-serif;font-size:24px;font-weight:600;color:var(--red)}
+ul.ex{padding-left:0;list-style:none;margin:8px 0}
+ul.ex li{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+ul.ex li:first-child{border-top:0}
+.say{flex:none;min-height:40px;min-width:40px;padding:6px 10px;border-radius:99px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:6px 10px;border-radius:99px;border:1px solid var(--line);font-size:14px;background:var(--bg)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--red);border-radius:99px}
+.steps{display:flex;gap:4px;margin:8px 0 4px}
+.steps i{flex:1;height:6px;border-radius:99px;background:var(--line)}
+.steps i.on{background:var(--red)}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:13px;color:var(--mute)}
+.ring{display:flex;gap:16px;align-items:center}
+.ring svg{flex:none}
+.passage{font-size:18px;line-height:1.7;white-space:pre-wrap}
+.passage mark{background:transparent;color:var(--red);font-weight:700;text-decoration:underline dotted;cursor:pointer}
+.sent{display:block;padding:10px 12px;border-radius:12px;border:1px solid var(--line);margin:8px 0;text-align:left;width:100%;font-weight:400;line-height:1.5}
+.sent.now{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;font-weight:600}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.opt.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,transparent)}
+.fix{border-left:4px solid var(--red);padding:6px 10px;margin:8px 0;background:var(--bg);border-radius:0 10px 10px 0}
+.fix s{color:var(--red)}.fix b{color:var(--ok)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+nav.tabs button{border:0;background:transparent;font-size:13px;min-height:52px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mute)}
+nav.tabs button.on{color:var(--red)}
+nav.tabs svg{width:22px;height:22px}
+.top{display:flex;align-items:center;gap:8px}
+.top button{min-height:44px;padding:8px 12px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet>div{background:var(--bg);width:100%;max-width:560px;max-height:85vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:10;font-size:15px;max-width:90vw}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--red);border-radius:50%;animation:s 1s linear infinite;margin:20px auto}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+.list button.item{display:flex;justify-content:space-between;width:100%;text-align:left;border-radius:10px;margin:4px 0;font-weight:600}
+.timer{font-size:56px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+</style>
+</head>
+<body>
+<main id="app"><div class="spin"></div><p class="mute bn" style="text-align:center">লোড হচ্ছে…</p></main>
+<nav class="tabs" id="tabs" hidden><div>
+<button data-act="tab" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="bn">হোম</span></button>
+<button data-act="tab" data-v="lessons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span>Lessons</span></button>
+<button data-act="tab" data-v="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h12a2 2 0 0 1 2 2v12M8 8h12v12H8z"/></svg><span>Review</span></button>
+<button data-act="tab" data-v="words"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="bn">শব্দ</span></button>
+<button data-act="tab" data-v="fluency"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Fluency</span></button>
+</div></nav>
+<script>
+{
+const GOAL=3000, PER=15;
+const CHUNKS=[["on the other hand","অন্যদিকে"],["to be honest","সত্যি বলতে"],["as far as I know","আমি যতদূর জানি"],["in my opinion","আমার মতে"],["it depends on","এটা ...-এর ওপর নির্ভর করে"],["come up with","(আইডিয়া/সমাধান) বের করা"],["figure out","বুঝে ফেলা, সমাধান বের করা"],["look forward to","আগ্রহ নিয়ে অপেক্ষা করা"],["get used to","অভ্যস্ত হওয়া"],["take part in","অংশ নেওয়া"],["make a decision","সিদ্ধান্ত নেওয়া"],["make sure","নিশ্চিত হওয়া"],["end up","শেষ পর্যন্ত (কোথাও) গিয়ে দাঁড়ানো"],["run out of","ফুরিয়ে যাওয়া"],["put off","পিছিয়ে দেওয়া"],["carry on","চালিয়ে যাওয়া"],["deal with","সামলানো"],["find out","জানতে পারা"],["give up","হাল ছেড়ে দেওয়া"],["turn out","শেষে দেখা যাওয়া"],["set up","চালু বা প্রস্তুত করা"],["point out","উল্লেখ করা, দেখিয়ে দেওয়া"],["the thing is","আসল কথা হলো"],["I'd rather","আমি বরং ... করতে চাই"],["it's worth doing","করার মতো মূল্য আছে"],["as a result","ফলে"],["in addition","এছাড়াও"],["for instance","যেমন"],["although","যদিও"],["whereas","অথচ, যেখানে"],["in terms of","...-এর দিক থেকে"],["when it comes to","...-এর ব্যাপারে"],["to some extent","কিছুটা"],["a great deal of","প্রচুর"],["on a regular basis","নিয়মিত"],["at the end of the day","শেষ পর্যন্ত, আসলে"],["by the way","ভালো কথা"],["I see what you mean","বুঝতে পারছি তুমি কী বলছ"],["that makes sense","বোঝা যাচ্ছে, যুক্তিসঙ্গত"],["fair enough","ঠিক আছে, মেনে নিলাম"],["no worries","কোনো সমস্যা নেই"],["I reckon","আমার মনে হয়"],["cheers","ধন্যবাদ (ঘরোয়া)"],["could you possibly…?","আপনি কি দয়া করে… পারবেন?"],["would you mind …ing?","… করতে আপনার আপত্তি আছে?"],["I was wondering if","আমি ভাবছিলাম যদি…"],["let me think","একটু ভাবি"],["what I mean is","আমি যা বলতে চাইছি তা হলো"],["it's not a big deal","বড় কোনো ব্যাপার না"],["keep in touch","যোগাযোগ রাখা"],["catch up with","খবরাখবর নেওয়া"],["in the long run","দীর্ঘমেয়াদে"],["sooner or later","আগে বা পরে"],["as long as","যতক্ষণ, যদি"],["in case","যদি দরকার পড়ে সেজন্য"],["make progress","উন্নতি করা"],["pay attention to","মনোযোগ দেওয়া"],["take advantage of","সুযোগ কাজে লাগানো"],["have a look","একবার দেখা"]];
+const PROMPTS=["Describe your hometown.","Tell me about your daily routine.","Describe a person who has influenced you.","Talk about a skill you want to learn.","Describe a memorable trip.","What do you do in your free time?","Describe your favourite food and how it is made.","Talk about a challenge you overcame.","Describe a place you would like to visit in the UK.","Talk about your studies and why you chose them.","Describe a useful app on your phone.","Do you prefer living in a city or the countryside? Why?","Describe a time you helped someone.","Talk about a festival in Bangladesh.","Describe a book or film you enjoyed.","How has technology changed the way people study?","Describe your ideal job.","Talk about a time you were late.","Describe a gift you gave someone.","What are the advantages of studying abroad?","Describe a game you enjoy playing.","Talk about the weather where you live.","Describe a shop you often visit.","What makes a good teacher?","Describe a time you made a difficult decision.","Should university education be free?","Describe your best friend.","Talk about how you stay healthy.","Describe a project you are proud of.","What will you miss most about home if you live abroad?"];
+const TYPE_BN={conversation:"কথোপকথন",story:"গল্প",ielts:"IELTS উত্তর"};
+
+const S={pool:[],idx:{},prog:{},meta:null,lessons:{},view:"home",db:null,uid:null,sample:null,tts:null,dict:null,ui:{}};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const bucket=w=>{let h=0;for(const c of w)h=(h*31+c.charCodeAt(0))>>>0;return "p"+(h%16)};
+function toast(m){const t=document.createElement("div");t.className="toast bn";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+
+/* ---------- storage: localStorage mirror + db sync ---------- */
+const LS={get(k){try{const v=localStorage.getItem("wl3k_"+k);return v?JSON.parse(v):null}catch(e){return null}},set(k,v){try{localStorage.setItem("wl3k_"+k,JSON.stringify(v))}catch(e){}}};
+const pend={},busy={},timers={};
+function remoteRef(name){return S.db&&S.uid?S.db.collection("data/users/"+S.uid).doc(name):null}
+async function flush(name){
+  const ref=remoteRef(name);if(!ref||busy[name])return;
+  if(!(name in pend))return;
+  const body=pend[name];delete pend[name];busy[name]=true;
+  try{await ref.set(body)}catch(e){
+    if(e&&e.code==="unavailable"){pend[name]=pend[name]||body;setTimeout(()=>flush(name),1500+Math.random()*1500)}
+    else if(e&&e.code==="quota_exceeded")toast("Sync জায়গা ভরে গেছে। Progress শুধু এই device-এ save হচ্ছে।");
+  }finally{busy[name]=false;if(name in pend)flush(name)}
+}
+function save(name,body){LS.set(name,body);if(S.db&&S.uid){pend[name]=body;clearTimeout(timers[name]);timers[name]=setTimeout(()=>flush(name),1200)}}
+function saveMeta(){S.meta.t=Date.now();save("meta",S.meta)}
+function saveProg(words){const bs=new Set(words.map(bucket));for(const b of bs){const o={};for(const w in S.prog)if(bucket(w)===b)o[w]=S.prog[w];save(b,{w:o})}saveMeta()}
+function saveLesson(L){L.t=Date.now();const k=L.key||"L"+L.n;S.lessons[k]=L;save(k,S.bundle&&k[0]==="F"?{n:L.n,key:k,pd:L.pd||[false,false,false],t:L.t,words:L.words}:L)}
+async function getLesson(ref){
+  const k=typeof ref==="number"?"L"+ref:String(ref);
+  if(S.lessons[k])return S.lessons[k];
+  if(k[0]==="F"&&S.bundle&&S.bundle[k.slice(1)]){const L=bundleLesson(k.slice(1),LS.get(k));S.lessons[k]=L;return L}
+  let L=LS.get(k);
+  const ref2=remoteRef(k);
+  if(ref2){try{const s=await ref2.get();if(s.exists){const r=s.data();if(!L||(r.t||0)>=(L.t||0))L=JSON.parse(JSON.stringify(r))}}catch(e){}}
+  if(L)S.lessons[k]=L;return L||null;
+}
+function newMeta(){return{v:2,t:0,lesson:0,ls:{},streak:0,lastDay:-1,days:{},voice:"",rate:0.95}}
+function migrate(){const m=S.meta;if(m.v!==2){m.v=2;m.ls=m.ls||{};delete m.cur;delete m.done;delete m.sum;m.lesson=0;return true}return false}
+
+async function boot(){
+  try{const r=await fetch("words.json");S.pool=await r.json()}catch(e){S.pool=window.WORDS||[]}
+  S.pool.forEach((p,i)=>S.idx[p[0]]=i);
+  try{const r=await fetch("lessons.json");if(r.ok){const b=await r.json();if(b&&b.lessons&&Object.keys(b.lessons).length)S.bundle=b.lessons}}catch(e){}
+  if(!S.bundle&&window.BUNDLE)S.bundle=window.BUNDLE;
+  S.meta=LS.get("meta")||newMeta();
+  const mig=migrate();
+  for(let i=0;i<16;i++){const b=LS.get("p"+i);if(b&&b.w)Object.assign(S.prog,b.w)}
+  if(mig)saveMeta();
+  if(!S.meta.intro)S.view="landing";
+  render();
+  initVoices();
+  if(window.claude&&claude.use){
+    claude.use("tts").then(t=>{S.tts=t}).catch(()=>{});
+    claude.use("dictation").then(d=>{S.dict=d;if(d)render()}).catch(()=>{});
+    claude.use("sample").then(s=>{S.sample=s;render()}).catch(()=>{});
+    try{
+      const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+      const uid=user?await user.id():null;
+      if(db&&uid){S.db=db;S.uid=uid;await pull()}
+    }catch(e){}
+    S.syncReady=true;render();
+  }
+}
+async function pull(){
+  const col=S.db.collection("data/users/"+S.uid);
+  let timedOut=false;const tm=setTimeout(()=>{timedOut=true;toast("Sync ধীর চলছে, এই device-এর data দেখাচ্ছি")},10000);
+  try{
+    const m=await col.doc("meta").get();clearTimeout(tm);
+    const rm=m.exists?m.data():null;
+    if(rm&&(rm.t||0)>(S.meta.t||0)){
+      S.meta=Object.assign(newMeta(),JSON.parse(JSON.stringify(rm)));LS.set("meta",S.meta);
+      const prog={};
+      await Promise.all(Array.from({length:16},(_,i)=>col.doc("p"+i).get().then(s=>{if(s.exists){const d=s.data();LS.set("p"+i,d);Object.assign(prog,d.w||{})}else LS.set("p"+i,{w:{}})})));
+      S.prog=prog;
+      if(migrate())saveMeta();
+    }else if((S.meta.t||0)>(rm?rm.t||0:0)){
+      saveMeta();const all=Object.keys(S.prog);if(all.length)saveProg(all);
+      for(const n in (S.meta.ls||{})){const L=LS.get("F"+n);if(L)save("F"+n,L)}
+    }
+  }catch(e){clearTimeout(tm)}
+}
+
+/* ---------- speech ---------- */
+let VOICES=[];
+function initVoices(){
+  if(!("speechSynthesis" in window))return;
+  const load=()=>{VOICES=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(S.view==="home")renderSettingsVoices()};
+  load();speechSynthesis.onvoiceschanged=load;
+}
+function pickVoice(){
+  if(!VOICES.length)return null;
+  const gb=VOICES.filter(v=>/en[-_]GB/i.test(v.lang));
+  const score=v=>{const n=v.name;let p=0;if(/natural|neural|online/i.test(n))p+=50;if(/premium|enhanced/i.test(n))p+=40;if(/google uk english/i.test(n))p+=25;if(/sonia|ryan|libby|serena|daniel|kate|oliver/i.test(n))p+=20;if(!v.localService)p+=10;if(/espeak|compact/i.test(n))p-=40;return p};
+  return VOICES.find(v=>v.name===S.meta.voice)||gb.slice().sort((x,y)=>score(y)-score(x))[0]||VOICES[0];
+}
+function speak(text,rate){
+  return new Promise(res=>{
+    const r=rate||S.meta.rate||0.95;
+    if("speechSynthesis" in window&&(VOICES.length||speechSynthesis.getVoices().length)){
+      try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-GB";u.rate=r;u.onend=()=>res(true);u.onerror=()=>res(false);speechSynthesis.speak(u);return}catch(e){}
+    }
+    if(S.tts){S.tts.speak(text,{language:"en",rate:Math.max(.7,Math.min(1.5,r))}).then(()=>res(true)).catch(()=>res(false));return}
+    toast("এই browser-এ audio নেই। Chrome বা Safari-তে link খোলো।");res(false);
+  });
+}
+function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}try{S.tts&&S.tts.stop()}catch(e){}}
+
+/* ---------- SRS ---------- */
+function P(w){return S.prog[w]}
+function setP(w,a){S.prog[w]=a}
+// [status, due, ivl, ease, reps, lapses, lesson]  status: k known, l learning
+function rate(w,g){
+  const p=P(w);if(!p)return;let [st,due,ivl,ease,reps,lapses,ln]=p;const t=today();
+  if(g===0){lapses++;ease=Math.max(1.3,ease-.2);ivl=1}
+  else if(g===1){ease=Math.max(1.3,ease-.15);ivl=Math.max(1,Math.round(ivl*1.2))}
+  else if(g===2){ivl=ivl<1?1:ivl<3?3:Math.round(ivl*ease)}
+  else{ivl=Math.round(Math.max(ivl,1)*ease*1.3)+1;ease+=.15}
+  reps++;setP(w,["l",t+ivl,ivl,+ease.toFixed(2),reps,lapses,ln]);
+}
+function nextIvl(w,g){const p=P(w);let [,,ivl,ease]=p;if(g===0)return 1;if(g===1)return Math.max(1,Math.round(ivl*1.2));if(g===2)return ivl<1?1:ivl<3?3:Math.round(ivl*ease);return Math.round(Math.max(ivl,1)*ease*1.3)+1}
+const dueList=()=>Object.keys(S.prog).filter(w=>{const p=S.prog[w];return p[0]==="l"&&p[1]<=today()});
+function counts(){let k=0,l=0,m=0;for(const w in S.prog){const p=S.prog[w];if(p[0]==="k")k++;else{l++;if(p[2]>=21)m++}}return{k,l,m}}
+function markDay(kind,n){const d=today(),m=S.meta;m.days[d]=m.days[d]||{r:0,n:0};m.days[d][kind]+=n;if(m.lastDay!==d){m.streak=m.lastDay===d-1?m.streak+1:1;m.lastDay=d}const keys=Object.keys(m.days).map(Number).sort((a,b)=>a-b);while(keys.length>60)delete m.days[keys.shift()]}
+
+/* ---------- AI ---------- */
+function aiReady(){return!!S.sample}
+async function askJSON(prompt,check){
+  let last;
+  for(let i=0;i<2;i++){
+    try{const v=await S.sample.json(prompt,{modelTier:"default"});if(check(v))return v;last=new Error("bad")}
+    catch(e){last=e;if(e&&(e.code==="not_granted"))throw e;if(e&&e.code==="rate_limited"){await new Promise(r=>setTimeout(r,4000))}}
+  }
+  throw last;
+}
+function cardsPrompt(items){
+  return `You write vocabulary cards for an adult Bangladeshi learner (around B1-B2) preparing for IELTS and life in the UK. Use British English spelling and usage.
+For EACH word below return an object with:
+"w": the word exactly as given,
+"pos": part of speech, short (n, v, adj, adv, phr v ...),
+"bn": the Bangla meaning in Bengali script, 1-5 words, the most common sense (the given hint shows the intended sense when present),
+"def": simple English definition, at most 12 words,
+"ipa": British IPA without slashes,
+"col": exactly 3 very common collocations or short phrases with the word,
+"ex": exactly 3 short natural everyday sentences (max 14 words each). Sentence 1 at home or with family/friends, sentence 2 at work or university, sentence 3 out and about (shops, travel, street). Use different word forms where natural. Each sentence must contain the word or a form of it.
+Return only JSON: {"cards":[...]} in the same order as the list.
+Words:
+${items.map(p=>`- ${p[0]}${p[3]?` (hint: ${p[3]})`:""}`).join("\n")}`;
+}
+function passagesPrompt(words,review){
+  return `Write 3 short practice passages in natural British English for an adult Bangladeshi learner (B1-B2) who wants real-life fluency and IELTS.
+Target words (use EVERY one at least once across the three passages, word forms allowed): ${words.join(", ")}.
+${review.length?`Also reuse these review words naturally: ${review.join(", ")}.`:""}
+Sound like real people talking, not a textbook. Use short sentences, contractions (I'd, it's, don't), natural fillers (well, you know, to be honest, I reckon, sort of), small hesitations and ordinary UK details (the bus, the corner shop, mate, cheers). Avoid polished, formal, "perfect" wording and avoid lists of adjectives. Keep all other vocabulary simple and common.
+Passage 1: type "conversation" - a natural dialogue between two people in an everyday UK situation, 8-12 short lines, each line "Name: text" on its own line.
+Passage 2: type "story" - a first-person story about daily life, 100-140 words.
+Passage 3: type "ielts" - give an IELTS Speaking Part 2 or 3 question in "q", then a natural spoken answer of 120-160 words with linking phrases.
+Each passage has a short "title".
+Return only JSON: {"passages":[{"type":"conversation","title":"","text":""},{"type":"story","title":"","text":""},{"type":"ielts","title":"","q":"","text":""}]}`;
+}
+function feedbackPrompt(kind,ctx,text){
+  return `You are a kind, precise English speaking coach for an adult Bangladeshi learner preparing for IELTS and life in the UK.
+Task the learner did: ${kind}
+${ctx}
+Learner's answer:
+"""${text}"""
+Check grammar, word choice, collocations and naturalness (British English). Return only JSON:
+{"score": number 1-10, "good": "one sentence in Bangla (Bengali script) about what was done well", "fixes":[{"wrong":"exact phrase from the answer","right":"corrected phrase","why":"very short reason in Bangla"}] (at most 6, empty if none), "natural":"the learner's answer rewritten naturally in British English, keeping their ideas and length", "tip":"one short practical tip in Bangla"}`;
+}
+const okFeedback=v=>v&&typeof v.natural==="string"&&Array.isArray(v.fixes);
+
+/* ---------- lesson flow ---------- */
+const NL=()=>Math.max(1,Math.ceil(S.pool.length/PER));
+const planWords=n=>S.pool.slice((n-1)*PER,n*PER).map(p=>p[0]);
+const lessonOf=w=>S.idx[w]==null?0:Math.floor(S.idx[w]/PER)+1;
+const isKnown=w=>!!(S.prog[w]&&S.prog[w][0]==="k");
+function lst(n){S.meta.ls=S.meta.ls||{};return S.meta.ls[n]||(S.meta.ls[n]={s:"learn",i:0,pi:0,d:false})}
+function cx(){const o=lst(S.ui.ln);o.n=S.ui.ln;return o}
+function nextLesson(){for(let n=1;n<=NL();n++){const o=S.meta.ls&&S.meta.ls[n];if(!o||!o.d)return n}return NL()}
+const doneCount=()=>Object.values(S.meta.ls||{}).filter(o=>o.d).length;
+function openLesson(n){
+  stopSpeak();closeSheet();S.ui.ln=n;S.ui.quiz=null;S.ui.pmode="read";S.ui.sh=0;S.ui.genErr=null;lst(n);S.meta.last=n;
+  S.view="lesson";render();scrollTo(0,0);
+  if(!S.lessons["F"+n])getLesson("F"+n).then(L=>{if(S.ui.ln!==n)return;if(L)render();else generate(n)});
+}
+function blankLesson(n){const words=planWords(n);const L={n,key:"F"+n,words,review:[],cards:{},passages:[],ai:false,pd:[false,false,false]};for(const w of words){const p=S.pool[S.idx[w]];L.cards[w]={pos:p[4]||"",bn:"",def:p[3]||"",ipa:"",col:[],ex:[]}}return L}
+/* ---------- content factory (one-time) ---------- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function complete(L){
+  if(!L||!L.words||!L.cards||!L.passages)return false;
+  if(L.passages.length<3||!L.passages.every(p=>p&&p.text&&p.text.length>40))return false;
+  return L.words.every(w=>{const c=L.cards[w];return c&&c.bn&&c.def&&c.ex&&c.ex.length>=2&&c.col&&c.col.length>=1});
+}
+function mkCard(cd){return{pos:String(cd.pos||""),bn:String(cd.bn||""),def:String(cd.def||""),ipa:String(cd.ipa||""),col:(cd.col||[]).slice(0,3).map(String),ex:(cd.ex||[]).slice(0,3).map(String)}}
+const hasWord=(s,w)=>new RegExp("\\b"+w.slice(0,Math.max(3,w.length-2)),"i").test(s);
+async function buildLesson(n){
+  const words=planWords(n);const items=words.map(w=>S.pool[S.idx[w]]);
+  const review=n>1?shuffle(planWords(n-1)).slice(0,4):[];
+  const L=blankLesson(n);L.review=review;
+  const fill=async list=>{
+    const v=await askJSON(cardsPrompt(list.map(w=>S.pool[S.idx[w]])),v=>v&&Array.isArray(v.cards)&&v.cards.length>=Math.min(list.length,12));
+    for(const cd of v.cards){const w=String((cd&&cd.w)||"").toLowerCase().trim();if(list.includes(w)){const c=mkCard(cd);c.ex=c.ex.filter(s=>hasWord(s,w)).concat(c.ex.filter(s=>!hasWord(s,w)));L.cards[w]=Object.assign({},L.cards[w],c)}}
+  };
+  await fill(words);
+  for(let t=0;t<2;t++){
+    const bad=words.filter(w=>!(L.cards[w].bn&&L.cards[w].def&&L.cards[w].ex.length>=2&&L.cards[w].col.length>=1));
+    if(!bad.length)break;
+    try{await fill(bad)}catch(e){if(e&&(e.code==="not_granted"||e.code==="rate_limited"))throw e}
+  }
+  const pv=await askJSON(passagesPrompt(words,review),v=>v&&Array.isArray(v.passages)&&v.passages.length>=3&&v.passages.every(p=>p&&typeof p.text==="string"&&p.text.length>40));
+  L.passages=pv.passages.slice(0,3).map((p,i)=>({type:["conversation","story","ielts"][i],title:String(p.title||""),q:String(p.q||""),text:String(p.text)}));
+  L.ai=true;return L;
+}
+function markGen(L){S.meta.gen=S.meta.gen||{};if(complete(L))S.meta.gen[L.n]=1;else delete S.meta.gen[L.n]}
+const genCount=()=>S.bundle?Object.keys(S.bundle).length:Object.keys(S.meta.gen||{}).length;
+async function generate(n){
+  if(S.ui.genBusy===n)return;
+  if(!aiReady()){S.ui.genErr="AI এখানে চালু নেই।";render();return}
+  S.ui.genErr=null;S.ui.genBusy=n;render();
+  try{const L=await buildLesson(n);saveLesson(L);markGen(L);saveMeta()}
+  catch(e){S.ui.genErr=(e&&e.code==="not_granted")?"AI ব্যবহারের অনুমতি দেওয়া হয়নি।":(e&&e.code==="rate_limited")?"AI-এর limit ছুঁয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করো।":"AI content বানাতে সমস্যা হলো। আবার চেষ্টা করো।"}
+  S.ui.genBusy=null;render();
+}
+async function bulkRun(){
+  const B=S.ui.bulk=S.ui.bulk||{};if(B.run)return;
+  if(!aiReady()){toast("AI এখানে চালু নেই। claude.ai-তে sign in করে link খোলো।");return}
+  B.run=true;B.fail=0;B.skip=[];B.msg="";B.done=0;B.t0=Date.now();
+  try{B.lock=await navigator.wakeLock.request("screen")}catch(e){}
+  if(S.view==="lessons")render();
+  for(let n=1;n<=NL();n++){
+    if(!B.run)break;
+    let have=null;try{have=await getLesson("F"+n)}catch(e){}
+    if(have&&complete(have)){markGen(have);continue}
+    B.cur=n;if(S.view==="lessons")render();
+    try{const L=await buildLesson(n);const old=S.lessons["F"+n];if(old&&old.pd)L.pd=old.pd;saveLesson(L);markGen(L);saveMeta();B.fail=0;B.done++}
+    catch(e){
+      if(e&&e.code==="not_granted"){B.msg="AI-এর অনুমতি দেওয়া হয়নি।";break}
+      if(e&&e.code==="rate_limited"){B.msg="Usage limit ছুঁয়েছে। ২ মিনিট অপেক্ষা করে আবার চলবে…";if(S.view==="lessons")render();for(let k=0;k<24&&B.run;k++)await sleep(5000);n--;continue}
+      B.fail++;if(B.fail>=3){(B.skip=B.skip||[]).push(n);B.fail=0;continue}
+      n--;await sleep(6000);continue;
+    }
+    if(S.view==="lessons")render();
+    await sleep(1500);
+  }
+  if(B.run&&!B.msg)B.msg=genCount()>=NL()?"সব lesson তৈরি ✓":(B.skip&&B.skip.length?`Lesson ${B.skip.join(", ")} হয়নি। আবার "চালিয়ে যাও" চাপো।`:"");
+  B.run=false;try{B.lock&&B.lock.release()}catch(e){}
+  if(S.view==="lessons")render();
+}
+async function exportContent(){
+  toast("Export-এর জন্য তৈরি হচ্ছে…");
+  const all={};let miss=0;
+  for(let n=1;n<=NL();n++){let L=null;try{L=await getLesson("F"+n)}catch(e){}if(L&&complete(L))all[n]={n,words:L.words,review:L.review||[],cards:L.cards,passages:L.passages};else miss++}
+  const ks=Object.keys(all);
+  if(!ks.length){toast("এখনো কোনো lesson তৈরি হয়নি।");return}
+  S.ui.exp={all,ks,miss};
+  let dl=null;try{dl=await claude.use("downloads")}catch(e){}
+  if(!dl){sheet(`<p class="bn">এই view থেকে file save করা যাচ্ছে না। claude.ai-তে artifact-এর link সরাসরি browser-এ খুলে আবার চেষ্টা করো।</p><button class="wide" data-act="closeSheet">বন্ধ করো</button>`);return}
+  const parts=[];for(let i=0;i<ks.length;i+=25)parts.push(ks.slice(i,i+25));
+  S.ui.exp.parts=parts;
+  sheet(`<h3 class="bn" style="margin:0 0 8px">Export</h3><p class="bn small">${ks.length}টা lesson তৈরি${miss?` (${miss}টা বাকি)`:""}। ছোট ছোট ${parts.length}টা file হিসেবে save হবে। প্রতিটার জন্য "Save" চাপো।</p>
+  <div id="expList">${parts.map((p,i)=>`<button class="wide" style="margin-top:6px" data-act="expPart" data-i="${i}">⬇ ভাগ ${i+1}: lesson ${p[0]}–${p[p.length-1]}</button>`).join("")}</div>
+  <button class="wide" style="margin-top:10px" data-act="closeSheet">বন্ধ করো</button>`);
+}
+async function expPart(i){
+  const E=S.ui.exp;if(!E)return;const p=E.parts[i];const out={app:"word-ladder-3000",v:1,part:+i+1,of:E.parts.length,lessons:{}};for(const k of p)out.lessons[k]=E.all[k];
+  let dl=null;try{dl=await claude.use("downloads")}catch(e){}
+  if(!dl){toast("Save করা যাচ্ছে না।");return}
+  try{await dl.save({filename:`lessons-part${+i+1}.json`,data:JSON.stringify(out)});toast(`ভাগ ${+i+1} save হয়েছে ✓`);const b=document.querySelector(`[data-act=expPart][data-i="${i}"]`);if(b){b.textContent="✓ "+b.textContent.replace(/^⬇ /,"");b.disabled=true}}
+  catch(e){toast(e&&e.code==="declined"?"তুমি বাতিল করেছ।":"Save হয়নি ("+((e&&e.code)||"error")+")")}
+}
+async function importContent(file){
+  try{
+    const d=JSON.parse(await file.text());if(!d||!d.lessons)throw 0;let c=0;
+    for(const k of Object.keys(d.lessons)){const L=Object.assign(blankLesson(+k),d.lessons[k]);L.key="F"+k;L.n=+k;L.pd=(S.lessons["F"+k]&&S.lessons["F"+k].pd)||[false,false,false];if(complete(L)){saveLesson(L);markGen(L);c++}}
+    saveMeta();toast(`${c}টা lesson বসানো হয়েছে।`);render();
+  }catch(e){toast("File-টা ঠিক নেই।")}
+}
+const bundleLesson=(n,local)=>{const b=S.bundle&&S.bundle[n];if(!b)return null;const L=Object.assign({},b,{n:+n,key:"F"+n,pd:(local&&local.pd)||[false,false,false],ai:true});return L};
+function buildQuiz(L){
+  const qs=[];const ws=L.words.filter(w=>!isKnown(w));
+  for(const w of ws){
+    const cd=L.cards[w]||{};const pool=ws.length>=4?ws:L.words;const others=shuffle(pool.filter(x=>x!==w)).slice(0,3);const opts=shuffle([w,...others]);
+    const stem=w.slice(0,Math.max(4,w.length-2));
+    const ex=(cd.ex||[]).find(s=>new RegExp("\\b"+stem,"i").test(s));
+    if(ex&&Math.random()<.55){qs.push({w,kind:"blank",q:ex.replace(new RegExp("\\b"+stem+"[a-z]*","i"),"_____"),opts})}
+    else if(cd.bn)qs.push({w,kind:"bn",q:cd.bn,opts});
+    else if(cd.def)qs.push({w,kind:"def",q:cd.def,opts});
+  }
+  return shuffle(qs);
+}
+function finishLesson(){
+  const c=cx();const L=S.lessons["F"+c.n];if(!L)return;const t=today();const learn=L.words.filter(w=>!isKnown(w));
+  for(const w of learn)if(!S.prog[w]||S.prog[w][0]!=="l")setP(w,["l",t+1,0,2.5,0,0,"F"+c.n]);
+  saveProg(L.words);
+  const first=!c.d;c.d=true;if(first)markDay("n",learn.length);S.meta.lesson=Math.max(S.meta.lesson||0,c.n);saveMeta();
+  stopSpeak();S.view="lessons";render();scrollTo(0,0);toast(`Lesson ${c.n} শেষ ✓ ${learn.length}টা শব্দ কাল review-এ আসবে।`);
+}
+
+/* ---------- render ---------- */
+function setTabs(){$("#tabs").hidden=["lesson","landing"].includes(S.view);document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.view))}
+function render(){
+  setTabs();const a=$("#app");
+  const v=S.view;
+  a.innerHTML=v==="home"?vHome():v==="landing"?vLanding():v==="lessons"?vLessons():v==="lesson"?vLesson():v==="review"?vReview():v==="words"?vWords():vFluency();
+  if(v==="home")renderSettingsVoices();
+  if(v==="words")renderWordList();
+}
+function ring(pct){const r=44,c=2*Math.PI*r;return `<svg width="110" height="110" viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--red)" stroke-width="12" stroke-linecap="${pct>0.005?"round":"butt"}" stroke-dasharray="${(c*pct).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 55 55)"/><text x="55" y="61" text-anchor="middle" font-size="20" font-weight="800" fill="var(--ink)">${Math.round(pct*100)}%</text></svg>`}
+function vHome(){
+  const {k,l,m}=counts();const due=dueList().length;const nextN=nextLesson();const st=S.meta.ls&&S.meta.ls[nextN];
+  const tomorrow=Object.values(S.prog).filter(p=>p[0]==="l"&&p[1]===today()+1).length;
+  const doneToday=S.meta.days[today()]||{r:0,n:0};
+  const lessonLbl=st&&(st.i||st.s!=="learn")?`Lesson ${nextN} চালিয়ে যাও`:`Lesson ${nextN} শুরু করো`;
+  return `<div class="row"><div class="grow"><p class="mute small">Word Ladder 3000 · British English</p><h1 class="bn">আজকের পড়া</h1></div><span class="tag red">🔥 ${S.meta.streak} দিন</span></div><button class="ghost small bn" style="min-height:40px;padding:6px 0;border:0" data-act="about">ℹ︎ App কীভাবে কাজ করে</button>
+  <div class="card ring">${ring(Math.min(1,l/GOAL))}<div><b style="font-size:28px">${l}</b><span class="mute"> / ${GOAL}</span><p class="bn small mute">নতুন শব্দ শেখা চলছে। ${m}টা পাকা হয়েছে (২১+ দিন মনে আছে)।</p></div></div>
+  <div class="card"><p class="bn"><b>১. Review</b> — আজ ${due}টা শব্দ বাকি${doneToday.r?` · আজ ${doneToday.r}টা করেছ`:""}</p>
+  <button class="wide ${due?"pri":""}" data-act="tab" data-v="review" ${due?"":"disabled"}>${due?`Review শুরু (${due})`:"আজকের review শেষ ✓"}</button>
+  ${due>120?`<p class="bn small" style="color:var(--warn)">Review অনেক জমেছে। আগে review শেষ করো, তারপর নতুন lesson।</p>`:""}</div>
+  <div class="card"><p class="bn"><b>২. নতুন Lesson</b> — 15টা শব্দ, প্রতিটায় 3টা sentence, তারপর 3টা passage</p>
+  <button class="wide ${due?"":"pri"}" data-act="openLesson" data-n="${nextN}">${lessonLbl}</button><button class="wide ghost" style="margin-top:8px" data-act="tab" data-v="lessons">সব lesson দেখো (${doneCount()}/${NL()} শেষ)</button>
+  ${!S.sample&&S.syncReady?`<p class="bn small mute">AI এখানে চালু নেই, তাই sentence আর passage তৈরি হবে না। claude.ai-তে sign in করে link খুললে সব পাবে।</p>`:""}</div>
+  <div class="card"><p class="bn"><b>৩. Fluency drill</b> — জানা শব্দ দিয়ে দ্রুত বলা</p><button class="wide" data-act="tab" data-v="fluency">Drill শুরু</button></div>
+  <div class="card stat"><div><b>${doneCount()}</b><span class="bn">Lesson শেষ</span></div><div><b>${k}</b><span class="bn">আগে থেকে জানা</span></div><div><b>${tomorrow}</b><span class="bn">কালকের review</span></div></div>
+  <details class="card"><summary class="bn">Settings ও sync</summary>
+  <p class="bn small">উচ্চারণের voice (British voice বাছো):</p><select id="voiceSel" data-act="voice"></select>
+  <p class="bn small" style="margin-top:12px">গতি: <b id="rateLbl">${S.meta.rate}</b></p><input type="range" min="0.7" max="1.2" step="0.05" value="${S.meta.rate}" data-act="rate">
+  <div class="row" style="margin-top:10px"><button data-act="testVoice">🔊 শুনে দেখো</button></div>
+  <p class="bn small mute" style="margin-top:12px">${S.db&&S.uid?"✓ Progress তোমার Claude account-এ sync হচ্ছে। Phone আর PC-তে একই।":"Progress শুধু এই device-এ save হচ্ছে।"}</p>
+  <div class="row"><button data-act="export">Progress copy করো</button><button data-act="importOpen">Progress বসাও</button></div>
+  </details>`;
+}
+function renderSettingsVoices(){
+  const sel=$("#voiceSel");if(!sel)return;const cur=pickVoice();
+  if(!VOICES.length){sel.innerHTML=`<option>${S.tts?"Claude voice":"এই browser-এ voice পাওয়া যায়নি"}</option>`;return}
+  const list=VOICES.slice().sort((a,b)=>(/GB/i.test(b.lang)-/GB/i.test(a.lang)));
+  sel.innerHTML=list.map(v=>`<option value="${esc(v.name)}" ${cur&&cur.name===v.name?"selected":""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("");
+}
+function lessonTop(title){
+  const c=cx();
+  return `<div class="top"><button class="ghost" data-act="exitLesson" aria-label="ফিরে যাও">←</button><div class="grow"><b>Lesson ${c.n}</b> <span class="bn small" style="color:${c.d?"var(--ok)":"var(--red)"}">● ${c.d?"শেষ":"বাকি"}</span> <span class="mute bn small">· ${title}</span></div></div>
+  <div class="grid4" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0">${[["learn","শব্দ"],["quiz","Quiz"],["passage","Passage"]].map(([k,n])=>`<button class="${c.s===k?"sec":""}" data-act="reStep" data-s="${k}"><span class="bn">${n}</span></button>`).join("")}</div>`;
+}
+function vLesson(){
+  const n=S.ui.ln;if(!n){S.view="lessons";return vLessons()}
+  const c=cx();const L=S.lessons["F"+n];
+  const head=`<div class="top"><button class="ghost" data-act="exitLesson" aria-label="ফিরে যাও">←</button><div class="grow"><b>Lesson ${n}</b></div></div>`;
+  if(!L){
+    if(S.ui.genBusy===n)return head+`<div class="card" style="text-align:center"><div class="spin"></div><p class="bn">এই lesson-এর 15টা শব্দের মানে, sentence আর 3টা passage তৈরি হচ্ছে… (৩০–৬০ সেকেন্ড, শুধু প্রথমবার)</p><p class="small mute">${esc(planWords(n).join(", "))}</p></div>`;
+    if(S.ui.genErr)return head+`<div class="card"><p class="bn">${esc(S.ui.genErr)}</p><p class="small mute">${esc(planWords(n).join(", "))}</p>${aiReady()?`<button class="pri wide" data-act="gen">আবার চেষ্টা করো</button>`:""}<button class="wide" style="margin-top:8px" data-act="basic">AI ছাড়া শুরু করো</button></div>`;
+    return head+`<div class="spin"></div>`;
+  }
+  const err=S.ui.genErr?`<div class="card bn small">${esc(S.ui.genErr)} ${aiReady()?`<button class="wide" style="margin-top:8px" data-act="regen">আবার তৈরি করো</button>`:""}</div>`:"";
+  if(c.s==="quiz")return vQuiz(L)+err;
+  if(c.s==="passage")return vPassage(L)+err;
+  return vLearn(L)+err;
+}
+function exList(cd){return (cd.ex||[]).map(s=>`<li><button class="say" data-act="say" data-t="${esc(s)}" aria-label="শোনো">🔊</button><span>${esc(s)}</span></li>`).join("")}
+function wordCard(w,cd){
+  return `<div class="row"><div class="grow"><div class="word">${esc(w)}</div><span class="ipa">${cd.ipa?"/"+esc(cd.ipa)+"/":""} ${cd.pos?"· "+esc(cd.pos):""}</span></div><button class="say" data-act="say" data-t="${esc(w)}" aria-label="শোনো" style="min-height:52px;min-width:52px;font-size:20px">🔊</button></div>
+  ${cd.bn?`<p class="bnmean" style="margin-top:10px">${esc(cd.bn)}</p>`:""}
+  ${cd.def?`<p>${esc(cd.def)}</p>`:""}
+  ${cd.col&&cd.col.length?`<div class="chips" style="margin:10px 0">${cd.col.map(x=>`<button class="chip" data-act="say" data-t="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:""}
+  ${cd.ex&&cd.ex.length?`<ul class="ex">${exList(cd)}</ul>`:""}`;
+}
+function vLearn(L){
+  const c=cx();const i=Math.min(c.i||0,L.words.length-1);const w=L.words[i];const cd=L.cards[w]||{};
+  return lessonTop(`শব্দ ${i+1}/${L.words.length}`)+`
+  <div class="card" style="${isKnown(w)?"opacity:.6":""}">${isKnown(w)?`<span class="tag" style="background:var(--ok);color:#fff">জানা — review-এ আসবে না</span>`:""}${wordCard(w,cd)}</div>
+  <div class="row"><p class="bn small mute grow" style="margin:0">প্রতিটা sentence শুনে জোরে বলো। নিজে একটা sentence মনে মনে বানাও।</p><button class="ghost small" data-act="toggleKnown" data-w="${esc(w)}">${isKnown(w)?"↶ শিখব":"এটা জানি ✓"}</button></div>
+  <div class="grid2"><button data-act="learnPrev" ${i===0?"disabled":""}>← আগের</button><button class="pri" data-act="learnNext">${i===L.words.length-1?"Quiz শুরু →":"পরের →"}</button></div>`;
+}
+function vQuiz(L){
+  const c=cx();
+  if(!S.ui.quiz||S.ui.quiz.n!==L.n){S.ui.quiz={n:L.n,qs:buildQuiz(L),i:0,ans:null,wrong:0}}
+  const Q=S.ui.quiz;
+  if(Q.i>=Q.qs.length){return lessonTop("Quiz")+`<div class="card" style="text-align:center"><p class="word">✓</p><p class="bn">Quiz শেষ! ভুল হয়েছে ${Q.wrong}টা।</p></div><button class="pri wide" data-act="toPassage">Passage practice শুরু →</button>`}
+  const q=Q.qs[Q.i];const lab=q.kind==="blank"?"খালি জায়গায় কোন শব্দ বসবে?":q.kind==="bn"?"এই মানের English শব্দ কোনটা?":"এই সংজ্ঞার শব্দ কোনটা?";
+  return lessonTop(`Quiz ${Q.i+1}/${Q.qs.length}`)+`<div class="card"><p class="bn small mute">${lab}</p><p class="${q.kind==="bn"?"bnmean":""}" style="font-size:${q.kind==="bn"?24:19}px">${esc(q.q)}</p></div>
+  ${q.opts.map(o=>`<button class="opt ${Q.ans?o===q.w?"right":o===Q.ans?"wrong":"":""}" data-act="quizAns" data-w="${esc(o)}" ${Q.ans?"disabled":""}>${esc(o)}</button>`).join("")}
+  ${Q.ans?`<div class="card small"><b>${esc(q.w)}</b> — <span class="bn">${esc((L.cards[q.w]||{}).bn||"")}</span> <button class="say" data-act="say" data-t="${esc(q.w)}">🔊</button></div><button class="pri wide" data-act="quizNext">পরের →</button>`:""}`;
+}
+function markText(text,words){
+  const stems=words.map(w=>w.length>4?w.slice(0,w.length-(/e$/.test(w)?1:0)):w).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
+  if(!stems.length)return esc(text);
+  const re=new RegExp("\\b("+stems.join("|")+")[a-z]*","gi");
+  let out="",last=0;text.replace(re,(m,_g,off)=>{out+=esc(text.slice(last,off))+`<mark data-act="gloss" data-w="${esc(m.toLowerCase())}">${esc(m)}</mark>`;last=off+m.length;return m});
+  return out+esc(text.slice(last));
+}
+const splitSent=t=>t.split(/\n+/).flatMap(line=>line.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g)||[line]).map(s=>s.trim()).filter(Boolean);
+function vPassage(L){
+  const c=cx();
+  if(!L.passages||!L.passages.length){return lessonTop("Passage")+`<div class="card bn">এই lesson-এ passage নেই (AI চালু ছিল না)।</div><button class="pri wide" data-act="finish">${c.d?"✓ Lesson শেষ":"Lesson শেষ করো ✓"}</button>`}
+  const pi=c.pi||0;const p=L.passages[pi];const mode=S.ui.pmode||"read";
+  const tabs=`<div class="grid4" style="grid-template-columns:repeat(3,minmax(0,1fr))">${L.passages.map((x,j)=>`<button class="${j===pi?"sec":""}" data-act="pTab" data-i="${j}">${L.pd&&L.pd[j]?"✓ ":""}${j+1}. <span class="bn">${TYPE_BN[x.type]||""}</span></button>`).join("")}</div>`;
+  const modes=`<div class="grid4" style="margin-top:10px">${[["read","পড়ো"],["listen","শোনো"],["shadow","Shadow"],["retell","Retell"]].map(([k,n])=>`<button class="${mode===k?"pri":""}" data-act="pMode" data-m="${k}"><span class="bn">${n}</span></button>`).join("")}</div>`;
+  let body="";const allW=L.words.concat(L.review||[]);
+  if(mode==="read"||mode==="listen"){
+    body=`<div class="card"><h2 style="margin-top:0">${esc(p.title)}</h2>${p.q?`<p class="mute"><b>Q:</b> ${esc(p.q)}</p>`:""}<div class="passage">${markText(p.text,allW)}</div></div>
+    <p class="bn small mute">লাল শব্দে চাপ দিলে মানে দেখাবে।</p>
+    <div class="grid2"><button class="pri" data-act="playAll">🔊 পুরোটা শোনো</button><button data-act="stop">■ থামাও</button></div>`;
+  }else if(mode==="shadow"){
+    const ss=splitSent(p.text);const k=S.ui.sh||0;
+    body=`<p class="bn small mute">একটা sentence চাপো → শোনো → সাথে সাথে একই সুরে জোরে বলো। "Auto" চালালে প্রতিটা sentence-এর পর তোমার বলার জন্য বিরতি থাকবে।</p>
+    <div class="grid2"><button class="pri" data-act="shadowAuto">▶ Auto shadowing</button><button data-act="stop">■ থামাও</button></div>
+    ${ss.map((s,j)=>`<button class="sent ${j===k?"now":""}" data-act="shadowOne" data-i="${j}">${esc(s)}</button>`).join("")}`;
+  }else{
+    const fb=S.ui.fb&&S.ui.fb.key===`${L.n}-${pi}`?S.ui.fb:null;
+    body=`<div class="card"><p class="bn">Passage না দেখে নিজের ভাষায় আবার বলো বা লেখো। এই শব্দগুলো ব্যবহার করো:</p><div class="chips">${L.words.map(w=>`<span class="chip">${esc(w)}</span>`).join("")}</div></div>
+    ${retellBox("retell",fb)}`;
+  }
+  const allDone=L.pd&&L.pd.every(Boolean);
+  return lessonTop("Passage practice")+tabs+modes+body+`
+  <div class="grid2" style="margin-top:14px"><button data-act="pDone">${L.pd&&L.pd[pi]?"✓ এটা শেষ":"এই passage শেষ ✓"}</button><button class="${allDone||c.d?"pri":""}" data-act="finish">${c.d?"✓ Lesson শেষ":"Lesson শেষ করো"}</button></div>`;
+}
+function retellBox(kind,fb){
+  const draft=S.ui.draft&&S.ui.draft[kind]||"";
+  return `<textarea id="ans" data-kind="${kind}" placeholder="এখানে লেখো বা বলো…">${esc(draft)}</textarea>
+  <div class="row" style="margin-top:8px">${S.dict?`<button data-act="mic" id="micBtn">🎤 বলো</button>`:""}<span class="grow bn small mute">${S.dict?"":"ফোনের keyboard-এর 🎤 চেপে বলেও লিখতে পারো।"}</span></div>
+  ${aiReady()?`<button class="pri wide" style="margin-top:8px" data-act="feedback" data-kind="${kind}">${S.ui.fbBusy?"দেখছি…":"AI feedback নাও"}</button>`:`<p class="bn small mute" style="margin-top:8px">নিজের লেখা/বলা উত্তরটা আবার জোরে পড়ো, তারপর passage-এর সাথে মিলিয়ে দেখো।</p>`}
+  ${fb?vFeedback(fb.v):""}`;
+}
+function vFeedback(v){
+  return `<div class="card"><div class="row"><b style="font-size:26px">${esc(v.score)}/10</b><span class="grow bn">${esc(v.good||"")}</span></div>
+  ${(v.fixes||[]).map(f=>`<div class="fix"><s>${esc(f.wrong)}</s> → <b>${esc(f.right)}</b><br><span class="bn small">${esc(f.why||"")}</span></div>`).join("")}
+  <p class="bn small mute" style="margin-top:10px">স্বাভাবিকভাবে বললে:</p><p>${esc(v.natural)}</p><div class="row"><button class="say" data-act="say" data-t="${esc(v.natural)}">🔊 শোনো</button></div>
+  ${v.tip?`<p class="bn small" style="margin-top:10px">💡 ${esc(v.tip)}</p>`:""}</div>`;
+}
+
+/* landing */
+function vLanding(){
+  const first=!S.meta.intro;
+  return `<svg viewBox="0 0 340 200" width="100%" style="display:block;margin:8px 0 4px" role="img" aria-label="শব্দের card">
+  <g transform="rotate(-8 120 110)"><rect x="30" y="40" width="170" height="110" rx="16" fill="var(--blue)"/><text x="50" y="92" font-size="28" font-weight="800" style="fill:light-dark(#fff,#0f1216);font-family:Figtree,sans-serif">reckon</text></g>
+  <g transform="rotate(5 240 110)"><rect x="160" y="56" width="160" height="112" rx="16" fill="var(--card)" stroke="var(--line)" stroke-width="2"/><text x="180" y="108" font-size="28" font-weight="800" style="fill:var(--ink);font-family:Figtree,sans-serif">tackle</text><text x="180" y="140" font-size="18" style="fill:var(--red);font-family:'Hind Siliguri',sans-serif">সামলানো</text></g>
+  <rect x="284" y="14" width="44" height="44" rx="22" fill="var(--red)"/><text x="306" y="42" text-anchor="middle" font-size="16" font-weight="800" style="fill:#fff;font-family:Figtree,sans-serif">GB</text>
+  </svg>
+  <h1>Word Ladder 3000</h1>
+  <p class="bn" style="font-size:18px">IELTS আর UK-তে পড়াশোনার জন্য সবচেয়ে দরকারি 3000টা নতুন English শব্দ। প্রতিদিন 15টা করে, বাস্তব জীবনের sentence আর passage দিয়ে।</p>
+  <button class="pri wide" style="margin:14px 0" data-act="landingGo">${first?"শুরু করো →":"হোমে ফেরো →"}</button>
+  <h2 class="bn">কীভাবে কাজ করে</h2>
+  <div class="card"><p class="bn"><b>১. 200টা lesson</b> — প্রতিটায় 15টা শব্দ, frequency অনুযায়ী সাজানো। যেকোনো lesson খুলতে পারো। সবুজ ● মানে শেষ, লাল ● মানে বাকি।</p></div>
+  <div class="card"><p class="bn"><b>২. শেখা</b> — প্রতিটা শব্দে Bangla মানে, সহজ সংজ্ঞা, collocation আর 3টা দৈনন্দিন sentence, British audio সহ। শেষে ছোট quiz।</p></div>
+  <div class="card"><p class="bn"><b>৩. 3টা passage</b> — কথোপকথন, গল্প আর IELTS উত্তর। পড়ো, শোনো, shadowing করো, তারপর নিজের ভাষায় retell করে AI feedback নাও।</p></div>
+  <div class="card"><p class="bn"><b>৪. Review আর fluency</b> — spaced repetition ঠিক সময়ে শব্দ ফিরিয়ে আনবে। Fluency drill-এ জানা phrase দিয়ে দ্রুত বলার অভ্যাস।</p></div>
+  <h2 class="bn">শব্দগুলো কোথা থেকে</h2>
+  <div class="card"><p class="bn">তোমার level test অনুযায়ী বাছাই করা: NAWL-এর academic শব্দ (IELTS আর MSc-এর জন্য) আর NGSL-এর পরের সবচেয়ে common শব্দ। খুব সহজ আর খুব বিশেষায়িত শব্দ বাদ দেওয়া হয়েছে। কোনো শব্দ আগে থেকে জানলে card-এ "এটা জানি" চাপো, তাহলে সেটা review-এ আসবে না।</p></div>
+  <h2 class="bn">প্রতিদিনের রুটিন (~45 মিনিট)</h2>
+  <div class="card stat"><div><b>10′</b><span>Review</span></div><div><b>25′</b><span>Lesson</span></div><div><b>10′</b><span>Fluency</span></div></div>
+  <h2 class="bn">টিপস</h2>
+  <div class="card bn small"><p>• Phone-এ link-টা Chrome বা Safari-তে খোলো, তাহলে audio ঠিকমতো চলবে।</p><p>• প্রথম lesson-এ AI ব্যবহারের অনুমতি চাইবে, অনুমতি দিও।</p><p>• বলে উত্তর দিতে phone-এর keyboard-এর 🎤 ব্যবহার করো।</p><p>• নতুন lesson-এর আগে review শেষ করো।</p></div>
+  <button class="pri wide" style="margin:10px 0 20px" data-act="landingGo">${first?"শুরু করো →":"হোমে ফেরো →"}</button>`;
+}
+
+function contentCard(){
+  const B=S.ui.bulk||{};const g=genCount();const N=NL();
+  if(S.bundle)return `<div class="card small bn" style="margin-top:12px">✓ সব content app-এর ভেতরে তৈরি আছে (${g}/${N} lesson)। এখন AI লাগবে না।</div>`;
+  const left=N-g;const mins=Math.round(left*1.2);
+  return `<details class="card" style="margin-top:12px" ${B.run||g<N?"open":""}><summary class="bn">Content তৈরি (একবারের কাজ) · ${g}/${N}</summary>
+  <p class="bn small mute">এক click-এ সব lesson-এর শব্দ, sentence আর passage তৈরি হয়ে এই app-এ save হবে। তারপর Export করে file-টা রাখলে app আর Claude-এর ওপর নির্ভর করবে না।</p>
+  <div class="bar"><i style="width:${(g/N*100).toFixed(1)}%"></i></div>
+  ${B.run?`<p class="bn small">Lesson ${B.cur||"…"} তৈরি হচ্ছে… <span class="mute">(এই পাতা খোলা রাখো, screen বন্ধ কোরো না)</span></p>`:""}
+  ${B.msg?`<p class="bn small" style="color:var(--warn)">${esc(B.msg)}</p>`:""}
+  ${!aiReady()&&S.syncReady?`<p class="bn small" style="color:var(--warn)">AI এখানে চালু নেই। claude.ai-তে sign in করে link খোলো।</p>`:""}
+  <div class="grid2">${B.run?`<button data-act="bulkStop">■ থামাও</button>`:`<button class="pri" data-act="bulkStart" ${left?"":"disabled"}>${g?"চালিয়ে যাও":"সব তৈরি করো"}</button>`}<button data-act="exportContent" ${g?"":"disabled"}>⬇ Export</button></div>
+  <p class="bn small mute" style="margin-top:8px">বাকি ${left}টা, আনুমানিক ${mins>=60?Math.floor(mins/60)+" ঘণ্টা "+(mins%60)+" মিনিট":mins+" মিনিট"}। থামলে আবার "চালিয়ে যাও" চাপলে যেখানে ছিল সেখান থেকে চলবে।</p>
+  <label class="btn" style="display:block;margin-top:8px;text-align:center;cursor:pointer"><span class="bn">Export করা file বসাও</span><input type="file" accept=".json,application/json" multiple data-act="importFile" hidden></label></details>`;
+}
+/* lessons list */
+function vLessons(){
+  const N=NL();const f=S.ui.lf||"all";const nx=nextLesson();const ls=S.meta.ls||{};
+  const rows=[];
+  for(let n=1;n<=N;n++){const o=ls[n];const d=!!(o&&o.d);const started=!!o&&!d&&(o.i>0||o.s!=="learn");
+    if(f==="done"&&!d||f==="todo"&&d)continue;
+    const ws=planWords(n);
+    rows.push(`<button class="item" data-act="openLesson" data-n="${n}" style="align-items:center;gap:12px${n===nx?";border-color:var(--red)":""}"><span style="width:14px;height:14px;border-radius:50%;flex:none;background:${d?"var(--ok)":"var(--red)"}" aria-label="${d?"শেষ":"বাকি"}"></span><span class="grow" style="display:flex;flex-direction:column;gap:2px;text-align:left"><span>Lesson ${n}${n===nx?` <span class="tag red">পরেরটা</span>`:""}${started?` <span class="tag">চলছে</span>`:""}</span><span class="mute small" style="font-weight:400">${esc(ws.slice(0,4).join(", "))}…</span></span><span class="mute">›</span></button>`)}
+  return `<h1>Lessons</h1><p class="bn mute">${doneCount()}/${N} শেষ · <span style="color:var(--ok)">●</span> শেষ <span style="color:var(--red)">●</span> বাকি</p>
+  <div class="bar" style="margin:8px 0 12px"><i style="width:${(doneCount()/N*100).toFixed(1)}%;background:var(--ok)"></i></div>
+  <button class="pri wide" data-act="openLesson" data-n="${nx}">Lesson ${nx} খোলো →</button>
+  ${contentCard()}
+  <div class="chips" style="margin:12px 0">${[["all","সব"],["todo","বাকি"],["done","শেষ"]].map(([k,n])=>`<button class="chip ${f===k?"on":""}" data-act="lfilter" data-f="${k}"><span class="bn">${n}</span></button>`).join("")}</div>
+  <p class="bn small mute">যেকোনো lesson খুলতে পারো।${S.bundle?"":" প্রথমবার খুললে AI তার content তৈরি করবে।"}</p>
+  <div class="list">${rows.join("")||`<p class="bn mute">কিছু নেই।</p>`}</div>`;
+}
+
+/* review */
+function vReview(){
+  const R=S.ui.rev;
+  if(!R||R.done){
+    const due=dueList();
+    if(R&&R.done)return `<h1 class="bn">Review শেষ ✓</h1><div class="card bn">আজ ${R.count}টা card করেছ। ভুল হয়েছিল ${R.again}টা।</div><button class="wide pri" data-act="tab" data-v="home">হোমে যাও</button>`;
+    return `<h1>Review</h1><div class="card bn">${due.length?`আজ ${due.length}টা শব্দ review করার আছে। আগে নিজে মনে করার চেষ্টা করো, তারপর উত্তর দেখো।`:"আজ review করার কিছু নেই। নতুন lesson করো!"}</div>${due.length?`<button class="pri wide" data-act="revStart">শুরু করো</button>`:""}`;
+  }
+  const w=R.q[R.i];if(!w){R.done=true;return vReview()}
+  const p=P(w);const L=S.lessons[typeof p[6]==="number"?"L"+p[6]:p[6]];
+  if(!L){getLesson(p[6]).then(()=>render());return `<div class="spin"></div>`}
+  const cd=L.cards[w]||{bn:"",def:(S.pool[S.idx[w]]||[])[3]||"",ex:[]};
+  const reverse=(p[4]%2===1)&&!!cd.bn;
+  let front;
+  if(reverse){const ex=(cd.ex||[])[p[4]%3]||"";const stem=w.slice(0,Math.max(4,w.length-2));const bl=ex?ex.replace(new RegExp("\\b"+stem+"[a-z]*","gi"),"_____"):"";
+    front=`<p class="bn small mute">এই মানের English শব্দটা বলো</p><p class="bnmean">${esc(cd.bn)}</p>${bl&&bl!==ex?`<p>${esc(bl)}</p>`:""}`}
+  else front=`<p class="bn small mute">মানে মনে করো, আর মনে মনে একটা sentence বানাও</p><div class="row"><div class="word grow">${esc(w)}</div><button class="say" data-act="say" data-t="${esc(w)}">🔊</button></div>`;
+  return `<div class="row"><h1 class="grow">Review</h1><span class="mute">${R.i+1}/${R.q.length}</span></div><div class="bar"><i style="width:${(R.i/R.q.length*100).toFixed(1)}%"></i></div>
+  <div class="card" style="min-height:200px">${R.show?(reverse?front+`<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">`:"")+wordCard(w,cd):front}</div>
+  ${R.show?`<div class="grid4">${[["ভুলেছি",0],["কঠিন",1],["ঠিক",2],["সহজ",3]].map(([n,g])=>`<button class="${g===2?"pri":""}" data-act="revRate" data-g="${g}"><span class="bn">${n}</span><small>${nextIvl(w,g)} দিন</small></button>`).join("")}</div>`:`<button class="pri wide" data-act="revShow">উত্তর দেখো</button>`}`;
+}
+
+/* words */
+function vWords(){
+  const f=S.ui.wf||"all";
+  return `<h1 class="bn">শব্দ</h1><input id="wq" type="search" placeholder="শব্দ খোঁজো…" value="${esc(S.ui.wq||"")}" data-act="wsearch" autocomplete="off" autocapitalize="off">
+  <div class="chips" style="margin:10px 0">${[["all","সব"],["l","শিখছি"],["m","পাকা"],["k","জানা"],["new","বাকি"]].map(([k,n])=>`<button class="chip ${f===k?"on":""}" data-act="wfilter" data-f="${k}"><span class="bn">${n}</span></button>`).join("")}</div>
+  <div class="list" id="wlist"></div>`;
+}
+function renderWordList(){
+  const box=$("#wlist");if(!box)return;const q=(S.ui.wq||"").toLowerCase().trim();const f=S.ui.wf||"all";const out=[];
+  for(const p of S.pool){const w=p[0];if(q&&!w.startsWith(q))continue;const pr=S.prog[w];
+    const st=!pr?"new":pr[0]==="k"?"k":pr[2]>=21?"m":"l";
+    if(f!=="all"&&f!==st&&!(f==="l"&&st==="m"))continue;out.push([w,st,p[1]]);if(out.length>=150)break}
+  const lab={new:"",k:"জানা",l:"শিখছি",m:"পাকা ✓"};
+  box.innerHTML=out.length?out.map(([w,st,t])=>`<button class="item" data-act="wopen" data-w="${esc(w)}"><span>${esc(w)} ${t==="A"?`<span class="tag A">Ac</span>`:""}</span><span class="mute bn small">${lab[st]}</span></button>`).join("")+(out.length>=150?`<p class="bn small mute">প্রথম 150টা দেখাচ্ছে। খুঁজে আরও পাবে।</p>`:""):`<p class="bn mute">কিছু পাওয়া যায়নি।</p>`;
+}
+async function openWord(w){
+  const pr=S.prog[w];const p=S.pool[S.idx[w]]||[w,"",0,"",""];let cd=null;const ln=lessonOf(w);
+  if(pr&&pr[0]==="l"){const L=await getLesson(pr[6]);cd=L&&L.cards[w]}
+  if(!cd&&ln){const L=await getLesson("F"+ln);cd=L&&L.cards[w]}
+  cd=cd||{bn:"",def:p[3]||"",ex:[],col:[]};
+  const st=!pr?"new":pr[0];
+  sheet(`<div class="card" style="margin-top:0">${wordCard(w,cd)}</div>
+  ${pr&&pr[0]==="l"?`<p class="bn small mute">পরের review: ${pr[1]<=today()?"আজ":pr[1]-today()+" দিন পরে"} · ভুল হয়েছে ${pr[5]} বার</p>`:""}
+  ${st==="k"?`<button class="wide" data-act="unknow" data-w="${esc(w)}">আসলে জানি না, শেখার list-এ ফেরত দাও</button>`:""}
+  ${st==="new"?`<button class="wide" data-act="setknow" data-w="${esc(w)}">এটা আমি জানি, বাদ দাও</button>`:""}
+  ${ln?`<button class="wide sec" style="margin-top:8px" data-act="openLesson" data-n="${ln}">Lesson ${ln} খোলো</button>`:""}
+  <button class="wide" style="margin-top:8px" data-act="closeSheet">বন্ধ করো</button>`);
+}
+function sheet(html){closeSheet();const d=document.createElement("div");d.className="sheet";d.id="sheet";d.innerHTML=`<div role="dialog" aria-modal="true">${html}</div>`;d.addEventListener("click",e=>{if(e.target===d)closeSheet()});document.body.appendChild(d)}
+function closeSheet(){const s=$("#sheet");if(s)s.remove()}
+
+/* fluency */
+function vFluency(){
+  const F=S.ui.fl||(S.ui.fl={p:PROMPTS[Math.floor(Math.random()*PROMPTS.length)],ch:shuffle(CHUNKS).slice(0,5),round:0,left:0,run:false});
+  const fb=S.ui.fb&&S.ui.fb.key==="fluency"?S.ui.fb:null;const secs=[240,180,120][Math.min(F.round,2)];
+  const show=F.run||F.left?F.left:secs;
+  return `<h1>Fluency drill</h1>
+  <div class="card"><p class="bn small mute">প্রশ্ন</p><p style="font-size:21px;font-weight:700">${esc(F.p)}</p><div class="row"><button class="say" data-act="say" data-t="${esc(F.p)}">🔊</button><span class="grow"></span><button class="ghost" data-act="newPrompt">নতুন প্রশ্ন ↻</button></div></div>
+  <div class="card"><p class="bn small mute">এই phrase-গুলো ব্যবহার করার চেষ্টা করো:</p>${F.ch.map(([e,b])=>`<p style="margin:6px 0"><b>${esc(e)}</b> <span class="bn mute">— ${esc(b)}</span></p>`).join("")}</div>
+  <div class="card"><p class="bn small">4/3/2 পদ্ধতি: একই উত্তর প্রথমে 4 মিনিটে, তারপর 3, তারপর 2 মিনিটে জোরে বলো। প্রতিবার আরও দ্রুত আর সাবলীল হবে।</p>
+  <div class="timer" id="timer">${Math.floor(show/60)}:${String(show%60).padStart(2,"0")}</div>
+  <p class="bn" style="text-align:center">Round ${Math.min(F.round,2)+1} / 3</p>
+  <div class="grid2"><button class="pri" data-act="flStart">${F.run?"চলছে…":"▶ শুরু"}</button><button data-act="flNext">${F.round>=2?"আবার শুরু ↻":"পরের round →"}</button></div></div>
+  <details class="card" ${fb?"open":""}><summary class="bn">${aiReady()?"লিখে বা বলে AI feedback নাও":"নিজের উত্তর লিখে রাখো"}</summary>${retellBox("fluency",fb)}</details>`;
+}
+let flTimer=null;
+function flTick(){const F=S.ui.fl;if(!F||!F.run)return;F.left--;const el=$("#timer");if(el)el.textContent=`${Math.floor(F.left/60)}:${String(F.left%60).padStart(2,"0")}`;if(F.left<=0){F.run=false;clearInterval(flTimer);toast("সময় শেষ! এবার পরের round-এ আরও দ্রুত বলো।");F.left=0;if(S.view==="fluency")render()}}
+
+/* ---------- events ---------- */
+async function getFeedback(kind){
+  const ta=$("#ans");const text=(ta&&ta.value||"").trim();if(text.split(/\s+/).length<5){toast("আরেকটু বেশি লেখো (অন্তত 5টা শব্দ)।");return}
+  let ctx,key,task;
+  if(kind==="fluency"){const F=S.ui.fl;task="Answer an IELTS-style speaking question.";ctx=`Question: ${F.p}\nSuggested phrases: ${F.ch.map(x=>x[0]).join(", ")}`;key="fluency"}
+  else{const c=cx();const L=S.lessons["F"+c.n];const p=L.passages[c.pi||0];task="Retell a passage in their own words using the target words.";ctx=`Target words: ${L.words.join(", ")}\nOriginal passage (for reference only):\n${p.text}`;key=`${L.n}-${c.pi||0}`}
+  S.ui.fbBusy=true;render();
+  try{const v=await askJSON(feedbackPrompt(task,ctx,text),okFeedback);S.ui.fb={key,v}}
+  catch(e){toast(e&&e.code==="not_granted"?"AI-এর অনুমতি দেওয়া হয়নি।":"Feedback আনতে সমস্যা হলো। আবার চেষ্টা করো।")}
+  S.ui.fbBusy=false;render();
+}
+let micOn=false;
+function toggleMic(){
+  const d=S.dict;if(!d)return;
+  if(micOn){d.stop().catch(()=>{});return}
+  const p=d.start();
+  p.catch(e=>{micOn=false;const b=$("#micBtn");if(b)b.textContent="🎤 বলো";if(e&&e.code==="not_granted")toast("Mic-এর অনুমতি দেওয়া হয়নি।")});
+  if(!S.ui.micHooked){S.ui.micHooked=true;
+    d.onFinal(({text})=>{const ta=$("#ans");if(ta){ta.value=(ta.value?ta.value.trimEnd()+" ":"")+text;keepDraft(ta)}});
+    d.onState(({state})=>{micOn=state==="listening";const b=$("#micBtn");if(b)b.textContent=micOn?"■ থামাও":"🎤 বলো"});
+  }
+}
+function keepDraft(ta){S.ui.draft=S.ui.draft||{};S.ui.draft[ta.dataset.kind]=ta.value}
+async function playSeq(list,gapFactor,off=0){
+  const token=S.ui.playTok=(S.ui.playTok||0)+1;
+  for(let j=0;j<list.length;j++){
+    if(S.ui.playTok!==token)return;
+    if(gapFactor){const J=j+off;S.ui.sh=J;document.querySelectorAll(".sent").forEach((b,k)=>b.classList.toggle("now",k===J));const el=document.querySelectorAll(".sent")[J];if(el)el.scrollIntoView({block:"center",behavior:"smooth"})}
+    const t0=Date.now();const ok=await speak(list[j].replace(/^[A-Z][a-z]+:\s*/,""));if(!ok)return;
+    if(gapFactor&&S.ui.playTok===token)await new Promise(r=>setTimeout(r,Math.max(1200,(Date.now()-t0)*gapFactor)));
+  }
+}
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.id==="ans")keepDraft(t);
+  if(t.dataset.act==="wsearch"){S.ui.wq=t.value;renderWordList()}
+  if(t.dataset.act==="rate"){S.meta.rate=+t.value;const l=$("#rateLbl");if(l)l.textContent=t.value}
+});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.act==="importFile"&&t.files&&t.files.length){(async()=>{for(const f of t.files)await importContent(f);t.value=""})();return}if(t.dataset.act==="rate")saveMeta();if(t.dataset.act==="voice"){S.meta.voice=t.value;saveMeta()}});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b||b.tagName==="SELECT"||b.tagName==="INPUT"&&b.type!=="button")return;
+  const a=b.dataset.act,c=S.ui.ln?cx():null;
+  switch(a){
+  case"tab":stopSpeak();S.view=b.dataset.v;if(S.view==="review"&&S.ui.rev&&S.ui.rev.done)S.ui.rev=null;closeSheet();render();scrollTo(0,0);break;
+  case"exitLesson":stopSpeak();saveMeta();S.view="lessons";render();scrollTo(0,0);break;
+  case"reStep":stopSpeak();c.s=b.dataset.s;if(c.s==="learn")c.i=0;c.pi=c.pi||0;S.ui.pmode="read";if(c.s==="quiz")S.ui.quiz=null;saveMeta();render();scrollTo(0,0);break;
+  case"openLesson":openLesson(+b.dataset.n);break;
+  case"bulkStart":bulkRun();break;
+  case"bulkStop":if(S.ui.bulk)S.ui.bulk.run=false;toast("থামানো হচ্ছে… চলমান lesson শেষ হলে থামবে।");break;
+  case"exportContent":exportContent();break;
+  case"expPart":expPart(b.dataset.i);break;
+  case"lfilter":S.ui.lf=b.dataset.f;render();break;
+  case"toggleKnown":{const w=b.dataset.w;if(isKnown(w))delete S.prog[w];else setP(w,["k",0,0,2.5,0,0,0]);saveProg([w]);render();break}
+  case"regen":generate(c.n);break;
+  case"landingGo":S.meta.intro=true;saveMeta();S.view="home";render();scrollTo(0,0);break;
+  case"about":S.view="landing";render();scrollTo(0,0);break;
+  case"say":speak(b.dataset.t);break;
+  case"stop":S.ui.playTok=(S.ui.playTok||0)+1;stopSpeak();break;
+  case"testVoice":speak("Hello! I reckon you're making brilliant progress with your English.");break;
+  case"gen":generate(c.n);break;
+  case"basic":{const L=blankLesson(c.n);saveLesson(L);S.ui.genErr=null;render();break}
+  case"learnPrev":c.i=Math.max(0,(c.i||0)-1);saveMeta();render();scrollTo(0,0);break;
+  case"learnNext":{const L=S.lessons["F"+c.n];if((c.i||0)>=L.words.length-1){c.s="quiz";S.ui.quiz=null}else c.i=(c.i||0)+1;saveMeta();render();scrollTo(0,0);break}
+  case"quizAns":{const Q=S.ui.quiz;const q=Q.qs[Q.i];Q.ans=b.dataset.w;if(Q.ans!==q.w){Q.wrong++;if(!q.again)Q.qs.push(Object.assign({},q,{again:true,opts:shuffle(q.opts)}))}render();break}
+  case"quizNext":S.ui.quiz.i++;S.ui.quiz.ans=null;render();break;
+  case"toPassage":c.s="passage";c.pi=0;S.ui.pmode="read";saveMeta();render();scrollTo(0,0);break;
+  case"pTab":stopSpeak();c.pi=+b.dataset.i;S.ui.sh=0;saveMeta();render();scrollTo(0,0);break;
+  case"pMode":stopSpeak();S.ui.pmode=b.dataset.m;S.ui.sh=0;render();break;
+  case"playAll":{const L=S.lessons["F"+c.n];playSeq(splitSent(L.passages[c.pi||0].text),0);break}
+  case"shadowAuto":{const L=S.lessons["F"+c.n];const ss=splitSent(L.passages[c.pi||0].text);playSeq(ss.slice(S.ui.sh||0),1.25,S.ui.sh||0);break}
+  case"shadowOne":{S.ui.playTok=(S.ui.playTok||0)+1;const L=S.lessons["F"+c.n];const ss=splitSent(L.passages[c.pi||0].text);S.ui.sh=+b.dataset.i;document.querySelectorAll(".sent").forEach((x,k)=>x.classList.toggle("now",k===S.ui.sh));speak(ss[S.ui.sh].replace(/^[A-Z][a-z]+:\s*/,""));break}
+  case"gloss":{const L=S.lessons["F"+c.n];const m=b.dataset.w;const w=L.words.concat(L.review||[]).find(x=>m.startsWith(x.slice(0,Math.max(3,x.length-(x.length>4&&/e$/.test(x)?1:0)))))||m;const cd=L.cards[w];
+    if(cd)sheet(`<div class="card" style="margin-top:0">${wordCard(w,cd)}</div><button class="wide" data-act="closeSheet">বন্ধ করো</button>`);
+    else{const pr=S.prog[w];if(pr)openWord(w);else speak(w)}break}
+  case"pDone":{const L=S.lessons["F"+c.n];L.pd=L.pd||[false,false,false];L.pd[c.pi||0]=true;saveLesson(L);const nx=L.pd.findIndex(x=>!x);if(nx>=0){c.pi=nx;S.ui.pmode="read";saveMeta();toast("দারুণ! পরের passage।")}render();scrollTo(0,0);break}
+  case"finish":stopSpeak();finishLesson();scrollTo(0,0);break;
+  case"feedback":getFeedback(b.dataset.kind);break;
+  case"mic":toggleMic();break;
+  case"revStart":{const q=shuffle(dueList()).slice(0,200);S.ui.rev={q,i:0,show:false,count:0,again:0,done:false};render();break}
+  case"revShow":S.ui.rev.show=true;render();break;
+  case"revRate":{const R=S.ui.rev;const w=R.q[R.i];const g=+b.dataset.g;rate(w,g);if(g===0){R.again++;if(!R.q.slice(R.i+1).includes(w))R.q.push(w)}R.count++;saveProg([w]);markDay("r",1);saveMeta();R.i++;R.show=false;if(R.i>=R.q.length)R.done=true;render();break}
+  case"wfilter":S.ui.wf=b.dataset.f;render();break;
+  case"wopen":openWord(b.dataset.w);break;
+  case"closeSheet":closeSheet();break;
+  case"unknow":{const w=b.dataset.w;delete S.prog[w];saveProg([w]);closeSheet();renderWordList();toast("শেখার list-এ ফেরত গেছে।");break}
+  case"setknow":{const w=b.dataset.w;setP(w,["k",0,0,2.5,0,0,0]);saveProg([w]);closeSheet();renderWordList();toast("বাদ দেওয়া হলো।");break}
+  case"newPrompt":clearInterval(flTimer);S.ui.fl=null;render();break;
+  case"flStart":{const F=S.ui.fl;if(F.run)break;F.left=F.left||[240,180,120][Math.min(F.round,2)];F.run=true;clearInterval(flTimer);flTimer=setInterval(flTick,1000);render();break}
+  case"flNext":{const F=S.ui.fl;clearInterval(flTimer);F.run=false;F.left=0;F.round=F.round>=2?0:F.round+1;render();break}
+  case"export":{const data=JSON.stringify({meta:S.meta,prog:S.prog});navigator.clipboard.writeText(data).then(()=>toast("Copy হয়েছে।")).catch(()=>sheet(`<p class="bn">নিচের লেখা copy করে রাখো:</p><textarea readonly>${esc(data)}</textarea><button class="wide" data-act="closeSheet">বন্ধ করো</button>`));break}
+  case"importOpen":sheet(`<p class="bn">আগে copy করা progress এখানে paste করো:</p><textarea id="imp"></textarea><button class="pri wide" style="margin-top:8px" data-act="importDo">বসাও</button><button class="wide" style="margin-top:8px" data-act="closeSheet">বাতিল</button>`);break;
+  case"importDo":{try{const d=JSON.parse($("#imp").value);if(!d.meta||!d.prog)throw 0;S.meta=Object.assign(newMeta(),d.meta);S.prog=d.prog;saveProg(Object.keys(S.prog));saveMeta();closeSheet();render();toast("Progress বসানো হয়েছে।")}catch(err){toast("লেখাটা ঠিক না।")}break}
+  }
+});
+boot();
+}
+</script>
+</body>
+</html>
