@@ -76,6 +76,19 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 .tag{display:inline-block;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--card2);color:var(--ink)}
 .tag.A{background:var(--blue);color:var(--bg)}
 .tag.red{background:color-mix(in srgb,var(--acc) 18%,var(--card));color:var(--ink);border:1px solid color-mix(in srgb,var(--acc) 50%,var(--line))}
+.wc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.wc-meta{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.say.wc-play{min-height:60px;min-width:60px;font-size:24px;background:var(--acc);color:var(--acc-ink);box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 35%,transparent)}
+.wc-bn{margin:16px 0 4px;padding:12px 16px;border-radius:16px;background:color-mix(in srgb,var(--acc) 9%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 22%,var(--line))}
+.wc-bn .bnmean{margin:0;font-size:28px}
+.wc-def{margin:12px 0 0;font-size:17px;line-height:1.55}
+.wc-lab{margin:20px 0 8px;font-size:13.5px;font-weight:700;color:var(--mute);letter-spacing:.02em}
+.wc .ex{counter-reset:ex;padding:0;margin:0;list-style:none}
+.wc .ex li{counter-increment:ex;align-items:center}
+.wc .ex li span{line-height:1.5;font-size:16.5px}
+.wc-acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:18px}
+.wc-acts button{min-height:46px;font-size:14.5px}
+.wc-acts button:only-child{grid-column:1/-1}
 .usebox{margin-top:10px;padding:10px 12px;border-left:3px solid var(--acc);background:rgba(127,127,127,.08);border-radius:8px;font-size:15px;line-height:1.5}.usebox b{display:block;margin-bottom:4px}
 .bnmean{font-family:"Hind Siliguri",sans-serif;font-size:26px;line-height:1.3;font-weight:600;color:var(--bnc);margin:12px 0 4px}
 ul.ex{padding-left:0;list-style:none;margin:10px 0}
@@ -580,19 +593,17 @@ function vLesson(){
 }
 function exList(cd){return (cd.ex||[]).map(s=>`<li><button class="say" data-act="say" data-t="${esc(s)}" aria-label="Listen">🔊</button><span>${esc(s)}</span></li>`).join("")}
 function wordCard(w,cd){
-  return `<div class="row"><div class="grow"><div class="word">${esc(w)}</div><span class="ipa">${cd.ipa?"/"+esc(cd.ipa)+"/":""} ${cd.pos?"· "+esc(cd.pos):""}</span></div><button class="say" data-act="say" data-t="${esc(w)}" aria-label="Listen" style="min-height:52px;min-width:52px;font-size:20px">🔊</button></div>
-  ${cd.bn?`<p class="bnmean" style="margin-top:10px">${esc(cd.bn)}</p>`:""}
-  ${cd.def?`<p>${esc(cd.def)}</p>`:""}
-  ${cd.col&&cd.col.length?`<div class="chips" style="margin:10px 0">${cd.col.map(x=>`<button class="chip" data-act="say" data-t="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:""}
-  ${cd.ex&&cd.ex.length?`<ul class="ex">${exList(cd)}</ul>`:""}
-  ${useBox(w)}
-  <button class="small ghost" style="margin-top:8px" data-act="chatWord" data-w="${esc(w)}">💬 Ask about this word</button>`;
-}
-function useBox(w){
   const U=LS.get("use")||{};
-  if(U[w])return `<div class="usebox"><b>When to use it</b><div>${mdLite(U[w])}</div></div>`;
-  if(S.ui.useBusy===w)return `<p class="small mute" style="margin-top:8px">Thinking…</p>`;
-  return `<button class="small ghost" style="margin-top:8px" data-act="useWord" data-w="${esc(w)}">🎯 When do I use it?</button>`;
+  const useBtn=U[w]?"":(S.ui.useBusy===w?`<button disabled>⏳ Thinking…</button>`:`<button class="sec" data-act="useWord" data-w="${esc(w)}">🎯 When to use</button>`);
+  return `<div class="wc">
+  <div class="wc-head"><div class="wc-hw"><div class="word">${esc(w)}</div><div class="wc-meta">${cd.ipa?`<span class="ipa">/${esc(cd.ipa)}/</span>`:""}${cd.pos?`<span class="tag">${esc(cd.pos)}</span>`:""}</div></div><button class="say wc-play" data-act="say" data-t="${esc(w)}" aria-label="Listen">🔊</button></div>
+  ${cd.bn?`<div class="wc-bn"><span class="bnmean">${esc(cd.bn)}</span></div>`:""}
+  ${cd.def?`<p class="wc-def">${esc(cd.def)}</p>`:""}
+  ${cd.col&&cd.col.length?`<div class="wc-lab">Phrases</div><div class="chips">${cd.col.map(x=>`<button class="chip" data-act="say" data-t="${esc(x)}">🔊 ${esc(x)}</button>`).join("")}</div>`:""}
+  ${cd.ex&&cd.ex.length?`<div class="wc-lab">Examples</div><ul class="ex">${exList(cd)}</ul>`:""}
+  ${U[w]?`<div class="usebox"><b>When to use it</b><div>${mdLite(U[w])}</div></div>`:""}
+  <div class="wc-acts">${useBtn}<button data-act="chatWord" data-w="${esc(w)}">💬 Ask AI</button></div>
+  </div>`;
 }
 async function useWord(w){
   if(!ORCFG().key){toast("Add your OpenRouter key first.");chatOpen();return}
@@ -601,10 +612,10 @@ async function useWord(w){
   const sys="You are an English tutor for an adult Bangladeshi learner (B1-B2) preparing for IELTS and life abroad. Be concrete and brief.";
   const usr='Word: "'+w+'"'+(cd.def?" (meaning: "+cd.def+")":"")+'. In at most 70 words, plain text, no markdown headings, tell me: (1) the real-life situations where a native speaker naturally uses this word, and whether it is formal, neutral or casual; (2) one situation where it sounds unnatural, with a better word; (3) one short natural example sentence.';
   try{
-    const o=await orChat([{role:"system",content:sys},{role:"user",content:usr}],null,300);
+    const o=await orChat([{role:"system",content:sys},{role:"user",content:usr}],t=>t.length>20,900);
     const U=LS.get("use")||{};U[w]=o.text;LS.set("use",U);
   }catch(e){
-    toast(e&&e.code==="badkey"?"Invalid key. Re-enter it from ⚙️.":"Could not load. Please try again.");
+    toast(e&&e.code==="badkey"?"Invalid key. Re-enter it from ⚙️.":e&&e.status===402?"No credit. Pick a free model or add credit on OpenRouter.":"Could not load: "+((e&&e.message)||"unknown error"));
   }
   S.ui.useBusy=null;render();
 }
@@ -612,7 +623,7 @@ function vLearn(L){
   const c=cx();const i=Math.min(c.i||0,L.words.length-1);const w=L.words[i];const cd=L.cards[w]||{};
   return lessonTop(`Word ${i+1}/${L.words.length}`)+`
   <div class="card" style="${isKnown(w)?"opacity:.6":""}">${isKnown(w)?`<span class="tag" style="background:var(--ok);color:#fff">Known — skipped in review</span>`:""}${wordCard(w,cd)}</div>
-  <div class="row"><p class="bn small mute grow" style="margin:0">Say the first sentence aloud. Just listen to the others. Tap 🎯 to see when the word sounds natural.</p><button class="ghost small" data-act="toggleKnown" data-w="${esc(w)}">${isKnown(w)?"↶ Learn it":"I know this ✓"}</button></div>
+  <div class="row"><p class="bn small mute grow" style="margin:0">Say the first sentence aloud, just listen to the rest.</p><button class="ghost small" data-act="toggleKnown" data-w="${esc(w)}">${isKnown(w)?"↶ Learn it":"I know this ✓"}</button></div>
   <div class="grid2"><button data-act="learnPrev" ${i===0?"disabled":""}>← Previous</button><button class="pri" data-act="learnNext">${i===L.words.length-1?"Start quiz →":"Next →"}</button></div>`;
 }
 function vQuiz(L){
