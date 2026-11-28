@@ -1102,9 +1102,9 @@ function spellCheck(){
 function spRefHTML(sentence,b,fb){let k=0;return sentence.split(/\s+/).map(tok=>{const ws=spWords(tok);if(!ws.length)return esc(tok);const hit=fb[k];k+=ws.length;return `<span style="color:${hit?"var(--ok)":"var(--red)"}">${esc(tok)}</span>`}).join(" ")}
 function spTypedHTML(typed,a,fa){let k=0;return typed.split(/\s+/).map(tok=>{const ws=spWords(tok);if(!ws.length)return esc(tok);const hit=fa[k];k+=ws.length;return `<span style="${hit?"":"color:var(--red);text-decoration:line-through"}">${esc(tok)}</span>`}).join(" ")}
 /* ---------- My own words (AI-made cards) ---------- */
-function myLesson(d){d=d||{};return{n:0,key:"MY",words:d.words||[],cards:d.cards||{},passages:[],review:[],my:true,ai:true}}
+function myLesson(d){d=d||{};return{n:0,key:"MY",words:d.words||[],cards:d.cards||{},folders:d.folders||[],fold:d.fold||{},passages:[],review:[],my:true,ai:true}}
 function myL(){return S.lessons.MY||(S.lessons.MY=myLesson(LS.get("my")))}
-function myPersist(){const L=myL();save("my",{words:L.words,cards:L.cards,t:Date.now()})}
+function myPersist(){const L=myL();save("my",{words:L.words,cards:L.cards,folders:L.folders,fold:L.fold,t:Date.now()})}
 function jsonFrom(t){const m=String(t||"").match(/\{[\s\S]*\}/);if(!m)return null;try{return JSON.parse(m[0])}catch(e){return null}}
 function cardFromReply(t,w){
   const j=jsonFrom(t);if(!j)return null;
@@ -1142,7 +1142,7 @@ async function myAdd(){
     try{
       const c=await myMake(w,hint);
       if(!c){fail.push(w);continue}
-      L.words.unshift(w);L.cards[w]=c;
+      L.words.unshift(w);L.cards[w]=c;if(S.ui.mf&&S.ui.mf!=="*")L.fold[w]=S.ui.mf;
       if(!S.prog[w]){setP(w,["l",today(),0,2.5,0,0,"MY"]);saveProg([w])}
       myPersist();added++;
     }catch(e){
@@ -1154,7 +1154,7 @@ async function myAdd(){
   toast(added?added+" card(s) created."+(fail.length?" Failed: "+fail.join(", "):""):"Could not create the card. Please try again.");
 }
 function myDel(w){
-  const L=myL();L.words=L.words.filter(x=>x!==w);delete L.cards[w];
+  const L=myL();L.words=L.words.filter(x=>x!==w);delete L.cards[w];delete L.fold[w];
   if(S.prog[w]&&S.prog[w][6]==="MY"){delete S.prog[w];saveProg([w])}
   myPersist();render();
 }
@@ -1164,15 +1164,55 @@ async function myRegen(w){
   catch(e){if(e&&(e.code==="nokey"||e.code==="badkey")){chatOpen()}else toast("Failed. Please try again.")}
   S.ui.myBusy=null;render();
 }
+function myFolderWords(f){const L=myL();return f&&f!=="*"?L.words.filter(w=>L.fold[w]===f):L.words}
+function myNewFolder(){
+  sheet(`<h3 style="margin:0 0 8px">New folder</h3><input id="fname" type="text" maxlength="30" placeholder="e.g. IELTS speaking, Work" autocomplete="off" style="width:100%"><button class="pri wide" style="margin-top:10px" data-act="folderCreate">Create folder</button><button class="wide" style="margin-top:8px" data-act="closeSheet">Cancel</button>`);
+  setTimeout(()=>{const e=$("#fname");if(e)e.focus()},50);
+}
+function myFolderCreate(){
+  const e=$("#fname");const n=((e&&e.value)||"").trim().replace(/\s+/g," ");const L=myL();
+  if(!n){toast("Enter a folder name.");return}
+  if(L.folders.some(x=>x.toLowerCase()===n.toLowerCase())){toast("That folder already exists.");return}
+  L.folders.push(n);S.ui.mf=n;myPersist();closeSheet();render();toast("Folder created.");
+}
+function myMoveSheet(w){
+  const L=myL();const cur=L.fold[w]||"";
+  sheet(`<h3 style="margin:0 0 8px">Move “${esc(w)}”</h3>
+  <button class="wide ${cur===""?"sec":""}" data-act="moveTo" data-w="${esc(w)}" data-f="">No folder</button>
+  ${L.folders.map(f=>`<button class="wide ${cur===f?"sec":""}" style="margin-top:8px" data-act="moveTo" data-w="${esc(w)}" data-f="${esc(f)}">📁 ${esc(f)}</button>`).join("")}
+  <button class="wide ghost" style="margin-top:8px" data-act="closeSheet">Cancel</button>`);
+}
+function myExportText(f){
+  const L=myL();return myFolderWords(f).map(w=>{const c=L.cards[w]||{};return [w,c.ipa?"/"+c.ipa+"/":"",c.pos||"",c.bn||"",c.def||"",(c.ex||[])[0]||""].join(" | ")}).join("\n");
+}
+function myExportOpen(){
+  const f=S.ui.mf||"*";const ws=myFolderWords(f);
+  if(!ws.length){toast("Nothing to export.");return}
+  const name=f==="*"?"All words":f;
+  sheet(`<h3 style="margin:0 0 4px">Export: ${esc(name)}</h3><p class="small mute" style="margin:0 0 8px">${ws.length} words. Format: word | IPA | type | Bangla | meaning | example</p>
+  <textarea id="expTxt" readonly rows="8" style="width:100%;font-size:13px">${esc(myExportText(f))}</textarea>
+  <div class="grid2" style="margin-top:10px"><button class="pri" data-act="myCopyText">Copy text</button><button data-act="myCopyJson">Copy JSON</button></div>
+  <button class="wide" style="margin-top:8px" data-act="myShare">Share…</button>
+  <button class="wide ghost" style="margin-top:8px" data-act="closeSheet">Close</button>`);
+}
+function myJson(f){const L=myL();const ws=myFolderWords(f);const cards={};ws.forEach(w=>cards[w]=L.cards[w]);return JSON.stringify({folder:f==="*"?null:f,words:ws,cards},null,1)}
+async function myCopy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){const el=$("#expTxt");if(el){el.select();toast("Select and copy the text manually.")}}}
 function vMine(){
-  const L=myL();const busy=S.ui.myBusy;
-  return `<div class="row"><button class="ghost" data-act="tab" data-v="home" aria-label="Back">←</button><h1 class="grow" style="margin:0">My words</h1><span class="tag">${L.words.length}</span></div>
-  <div class="card"><p class="bn small mute">Enter new words. The AI will write the meaning, pronunciation, 3 phrases and 3 sentences. They also appear in Review and Spelling.</p>
+  const L=myL();const busy=S.ui.myBusy;const mf=S.ui.mf||"*";
+  const cur=myFolderWords(mf);
+  const chips=[["*","All",L.words.length]].concat(L.folders.map(f=>[f,"📁 "+f,L.words.filter(w=>L.fold[w]===f).length]))
+    .map(([k,n,c])=>`<button class="chip ${mf===k?"on":""}" data-act="mineFolder" data-f="${esc(k)}">${esc(n)} <span style="opacity:.7">${c}</span></button>`).join("")+`<button class="chip" data-act="folderNew">＋ New folder</button>`;
+  const fname=mf==="*"?"My words":mf;
+  return `<div class="row"><button class="ghost" data-act="tab" data-v="home" aria-label="Back">←</button><h1 class="grow" style="margin:0">${esc(fname)}</h1><span class="tag">${cur.length}</span></div>
+  <div class="chips" style="margin:12px 0 4px">${chips}</div>
+  <div class="row" style="margin:6px 0"><button class="small ghost" data-act="myExport">⬆ Export${mf==="*"?"":" folder"}</button>${mf==="*"?"":`<button class="small ghost" data-act="folderDel" data-f="${esc(mf)}">🗑 Delete folder</button>`}</div>
+  <div class="card"><p class="bn small mute">${mf==="*"?"Enter new words.":"New words will be added to “"+esc(mf)+"”."} The AI will write the meaning, pronunciation, 3 phrases and 3 sentences. They also appear in Review and Spelling.</p>
   <textarea id="mw" rows="2" placeholder="e.g. meticulous (separate several with commas)" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" style="width:100%" ${busy?"disabled":""}></textarea>
   <input id="mh" type="text" placeholder="Which sense? (optional, single word only)" style="width:100%;margin-top:6px" ${busy?"disabled":""}>
   ${busy?`<div class="spin"></div><p class="bn small mute" style="text-align:center">Creating card for “${esc(busy)}”…</p>`:`<button class="pri wide" style="margin-top:8px" data-act="myAdd">Create card</button>`}</div>
-  ${L.words.map(w=>`<div class="card">${wordCard(w,L.cards[w]||{})}<div class="row" style="margin-top:10px"><button class="small ghost" data-act="myRegen" data-w="${esc(w)}" ${busy?"disabled":""}>↻ Regenerate</button><button class="small ghost" data-act="myDel" data-w="${esc(w)}">🗑 Delete</button></div></div>`).join("")||`<p class="bn small mute">You have not added any words yet.</p>`}`;
+  ${cur.map(w=>`<div class="card">${wordCard(w,L.cards[w]||{})}<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="small ghost" data-act="myMove" data-w="${esc(w)}">📁 ${L.fold[w]?esc(L.fold[w]):"Move"}</button><button class="small ghost" data-act="myRegen" data-w="${esc(w)}" ${busy?"disabled":""}>↻ Regenerate</button><button class="small ghost" data-act="myDel" data-w="${esc(w)}">🗑 Delete</button></div></div>`).join("")||`<p class="bn small mute">${mf==="*"?"You have not added any words yet.":"This folder is empty. Add a word above."}</p>`}`;
 }
+
 /* ---------- phone back button ---------- */
 let GUARDED=false,IGNORE_POP=false;
 function isDeep(){return !!$("#sheet")||(S.view!=="home"&&S.view!=="landing")}
@@ -1284,6 +1324,17 @@ document.addEventListener("click",e=>{
   case"lpPick":if(S.ui.lp){S.ui.lp.i=+b.dataset.i;S.ui.lp.auto=false;lpStop();lpApply()}break;
   case"mineOpen":S.view="mine";render();scrollTo(0,0);break;
   case"myAdd":myAdd();break;
+  case"mineFolder":S.ui.mf=b.dataset.f;render();scrollTo(0,0);break;
+  case"folderNew":myNewFolder();break;
+  case"folderCreate":myFolderCreate();break;
+  case"folderDel":{const f=b.dataset.f,L=myL();if(confirm("Delete folder “"+f+"”? Its words stay in All words."))
+    {L.folders=L.folders.filter(x=>x!==f);for(const w in L.fold)if(L.fold[w]===f)delete L.fold[w];S.ui.mf="*";myPersist();render();toast("Folder deleted.")}break}
+  case"myMove":myMoveSheet(b.dataset.w);break;
+  case"moveTo":{const L=myL(),w=b.dataset.w,f=b.dataset.f;if(f)L.fold[w]=f;else delete L.fold[w];myPersist();closeSheet();render();toast(f?"Moved to “"+f+"”.":"Removed from folder.");break}
+  case"myExport":myExportOpen();break;
+  case"myCopyText":myCopy(myExportText(S.ui.mf||"*"),"Text copied.");break;
+  case"myCopyJson":myCopy(myJson(S.ui.mf||"*"),"JSON copied.");break;
+  case"myShare":{const t=myExportText(S.ui.mf||"*");if(navigator.share)navigator.share({title:"Word Ladder words",text:t}).catch(()=>{});else myCopy(t,"Sharing not available. Text copied.");break}
   case"myDel":if(confirm("Delete this word?"))myDel(b.dataset.w);break;
   case"myRegen":myRegen(b.dataset.w);break;
   case"spellOpen":S.ui.sp=null;S.view="spell";render();scrollTo(0,0);break;
