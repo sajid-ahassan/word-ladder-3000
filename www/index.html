@@ -566,7 +566,7 @@ function setTabs(){const f=$("#fab");if(f)f.hidden=S.view==="landing"||S.view===
 function render(){
   setTabs();const a=$("#app");
   const v=S.view;
-  a.innerHTML=v==="home"?vHome():v==="landing"?vLanding():v==="lessons"?vLessons():v==="lesson"?vLesson():v==="review"?vReview():v==="mine"?vMine():v==="spell"?vSpell():v==="words"?vWords():vFluency();
+  a.innerHTML=v==="home"?vHome():v==="landing"?vLanding():v==="lessons"?vLessons():v==="lesson"?vLesson():v==="review"?vReview():v==="mine"?vMine():v==="spell"?vSpell():v==="swords"?vSwords():v==="words"?vWords():vFluency();
   if(v==="home")renderSettingsVoices();
   if(v==="words")renderWordList();
   if(v==="spell")spellAfter();
@@ -587,7 +587,7 @@ function renderSettingsVoices(){
 function lessonTop(title){
   const c=cx();
   return `<div class="top"><button class="ghost" data-act="exitLesson" aria-label="Back">←</button><div class="grow"><b>Lesson ${c.n}</b> <span class="bn small" style="color:${c.d?"var(--ok)":"var(--red)"}">● ${c.d?"Done":"To do"}</span> <span class="mute bn small">· ${title}</span></div></div>
-  <div class="grid4" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0">${[["learn","Words"],["quiz","Quiz"],["passage","Passage"]].map(([k,n])=>`<button class="${c.s===k?"sec":""}" data-act="reStep" data-s="${k}"><span class="bn">${n}</span></button>`).join("")}</div>`;
+  <div class="grid4" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0">${[["learn","Words"],["quiz","Quiz"],["passage","Passage"],["spell","Spell"]].map(([k,n])=>`<button class="${c.s===k?"sec":""}" data-act="reStep" data-s="${k}"><span class="bn">${n}</span></button>`).join("")}</div>`;
 }
 function vLesson(){
   const n=S.ui.ln;if(!n){S.view="lessons";return vLessons()}
@@ -601,6 +601,7 @@ function vLesson(){
   const err=S.ui.genErr?`<div class="card bn small">${esc(S.ui.genErr)} ${aiReady()?`<button class="wide" style="margin-top:8px" data-act="regen">Regenerate</button>`:""}</div>`:"";
   if(c.s==="quiz")return vQuiz(L)+err;
   if(c.s==="passage")return vPassage(L)+err;
+  if(c.s==="spell")return vLessonSpell(L)+err;
   return vLearn(L)+err;
 }
 function exList(cd){
@@ -804,6 +805,7 @@ function vHome(){
    ${tile("tab",'data-v="fluency"',ICON.mic,"Fluency drill","Speak faster with known words")}
    ${tile("spellOpen","",ICON.pen,"Spelling","Write spellings from audio or meaning")}
    ${tile("mineOpen","",ICON.plus,"My words","Add your own words")}
+   ${tile("swOpen","",ICON.pen,"Spelling words","Your hard words, random practice")}
   </div>
   <div class="card stat"><div><b>${doneCount()}</b><span class="bn">Lessons done</span></div><div><b>${k}</b><span class="bn">Already known</span></div><div><b>${tomorrow}</b><span class="bn">Review tomorrow</span></div></div>
   <details class="card"><summary class="bn">Settings and backup</summary>
@@ -1082,12 +1084,12 @@ function vSpell(){
   if(sp.loading)return `<div class="spin"></div>`;
   if(!sp.q.length)return `<div class="card"><p class="bn">No words to practise yet. Study a lesson's words first.</p><button class="wide" data-act="spellExit">← Back</button></div>`;
   if(sp.i>=sp.q.length){
-    return `<h1>Done!</h1><div class="card" style="text-align:center"><p class="word">${sp.ok}/${sp.q.length}</p><p class="bn">${sp.ok===sp.q.length?"Excellent! All correct.":sp.ok>=sp.q.length*.7?"Well done.":"Another round will help."}</p></div>
+    return `<h1>${sp.custom==="sw"?"Round complete!":"Done!"}</h1><div class="card" style="text-align:center"><p class="word">${sp.ok}/${sp.q.length}</p><p class="bn">${sp.ok===sp.q.length?"Excellent! All correct.":sp.ok>=sp.q.length*.7?"Well done.":"Another round will help."}</p></div>
     ${sp.miss.length?`<div class="card"><p class="bn small mute">Words you missed:</p>${sp.miss.map(m=>`<p style="margin:6px 0"><button class="say" data-act="say" data-t="${esc(m.w)}">🔊</button> <b>${esc(m.w)}</b> <span class="bnf mute">${esc(m.bn||"")}</span></p>`).join("")}</div>`:""}
-    <div class="grid2"><button class="pri" data-act="spellStart" data-m="${sp.mode}">Again</button><button data-act="spellExit">Menu</button></div>`;
+    <div class="grid2">${sp.custom==="sw"?`<button class="pri" data-act="swReset" data-f="${esc(sp.folder||"*")}">Reset list</button><button data-act="spellExit">Back</button>`:`<button class="pri" data-act="${sp.custom==="lesson"?"lessonSpell":"spellStart"}" data-m="${sp.mode}">Again</button><button data-act="spellExit">${sp.custom?"Back":"Menu"}</button>`}</div>`;
   }
   const it=sp.q[sp.i];const res=sp.res;const w=it.w;const cd=it.cd;
-  const top=`<div class="row"><button class="ghost" data-act="spellExit" aria-label="Close">✕</button><p class="grow bn mute" style="margin:0;text-align:center">${sp.i+1} / ${sp.q.length}${it.tried?" · retry":""}</p><span class="tag">${sp.ok} ✓</span></div>`;
+  const top=`<div class="row"><button class="ghost" data-act="spellExit" aria-label="Close">✕</button><p class="grow bn mute" style="margin:0;text-align:center">${sp.custom==="sw"?(sp.q.length-sp.i)+" left":(sp.i+1)+" / "+sp.q.length}${it.tried?" · retry":""}</p><span class="tag">${sp.ok} ✓</span></div>`;
   let prompt="";
   if(sp.mode==="listen")prompt=`<div class="card" style="text-align:center"><p class="bn small mute">Listen and write the word</p><div class="row" style="justify-content:center;gap:10px"><button class="say" data-act="spellSay" style="font-size:28px;width:64px;height:64px">🔊</button><button data-act="spellSlow">🐢 Slow</button></div></div>`;
   else if(sp.mode==="bn")prompt=`<div class="card"><p class="bn small mute">Write the English word with this meaning</p><p class="bnmean" style="font-size:26px">${esc(cd.bn||"")}</p><p class="small">${esc(cd.def||"")}</p><button class="say" data-act="spellSay" aria-label="Listen">🔊</button></div>`;
@@ -1099,9 +1101,9 @@ function vSpell(){
   let fb="";
   if(res){
     fb=`<div class="card" style="border-color:${res.ok?"var(--ok)":"var(--red)"}"><p class="bn"><b>${res.ok?"✓ Correct!":(res.part?"Almost correct":"✗ Wrong")}</b></p>${res.html}
-    ${sp.mode==="sent"?"":`<p class="bnf small mute" style="margin-top:8px">${esc(cd.bn||"")} · /${esc(cd.ipa||"")}/</p>`}</div>
+    ${sp.mode==="sent"||!(cd.bn||cd.ipa)?"":`<p class="bnf small mute" style="margin-top:8px">${esc(cd.bn||"")}${cd.ipa?" · /"+esc(cd.ipa)+"/":""}</p>`}</div>
     ${res.ok?"":`<button class="wide" style="margin-bottom:8px" data-act="spellRetry">↻ Try again</button>`}
-    <button class="${res.ok?"pri ":"ghost "}wide" data-act="spellNext">${sp.i===sp.q.length-1?"See results":"Next →"}</button>`;
+    ${sp.custom==="sw"&&!res.ok?`<button class="ghost wide" data-act="spellSkip">Skip for now</button>`:`<button class="${res.ok?"pri ":"ghost "}wide" data-act="spellNext">${sp.i===sp.q.length-1?"See results":"Next →"}</button>`}`;
   }else fb=`<button class="pri wide" style="margin-top:10px" data-act="spellCheck">Check</button>`;
   return top+prompt+`<div style="margin:8px 0">${hint}</div>`+input+fb;
 }
@@ -1128,10 +1130,72 @@ function spellCheck(){
   }
   if(it.tried){/* retry: score stays as first attempt */}
   else if(ok){sp.ok++;markDay("r",1)}else{sp.bad++;sp.miss.push({w:it.w,bn:it.cd.bn})}
+  if(ok&&sp.custom==="sw"){const D=SW(),k=sp.folder||"*";D.used[k]=D.used[k]||[];if(!D.used[k].includes(it.w))D.used[k].push(it.w);swPersist()}
   sp.res={ok,part,html};saveMeta();render();
 }
 function spRefHTML(sentence,b,fb){let k=0;return sentence.split(/\s+/).map(tok=>{const ws=spWords(tok);if(!ws.length)return esc(tok);const hit=fb[k];k+=ws.length;return `<span style="color:${hit?"var(--ok)":"var(--red)"}">${esc(tok)}</span>`}).join(" ")}
 function spTypedHTML(typed,a,fa){let k=0;return typed.split(/\s+/).map(tok=>{const ws=spWords(tok);if(!ws.length)return esc(tok);const hit=fa[k];k+=ws.length;return `<span style="${hit?"":"color:var(--red);text-decoration:line-through"}">${esc(tok)}</span>`}).join(" ")}
+
+/* ---------- Spelling words (own list, folders, random without replacement) + lesson spelling ---------- */
+function spRet(sp){return sp&&sp.custom==="sw"?"swords":sp&&sp.custom==="lesson"?"lesson":"spell"}
+function SW(){return S.sw||(S.sw=Object.assign({words:[],folders:[],fold:{},used:{}},LS.get("sw")||{}))}
+function swPersist(){save("sw",SW())}
+function swWords(f){const D=SW();return f&&f!=="*"?D.words.filter(w=>D.fold[w]===f):D.words}
+function swLeft(f){const D=SW();const u=D.used[f||"*"]||[];return swWords(f).filter(w=>!u.includes(w))}
+function swAdd(){
+  const D=SW();const f=S.ui.swf||"*";const ta=$("#swin");
+  const ws=[...new Set(((ta&&ta.value)||"").split(/[,\n;]+/).map(x=>x.trim().toLowerCase().replace(/\s+/g," ")).filter(x=>/^[a-z][a-z' -]{0,38}$/.test(x)))];
+  if(!ws.length){toast("Enter at least one English word.");return}
+  let n=0,dup=0;
+  for(const w of ws){if(D.words.includes(w)){dup++;continue}D.words.unshift(w);if(f!=="*")D.fold[w]=f;n++}
+  swPersist();render();toast(n+" added."+(dup?" "+dup+" already in the list.":""));
+}
+function swStart(){
+  const f=S.ui.swf||"*";const left=swLeft(f);
+  if(!swWords(f).length){toast("Add some words first.");return}
+  if(!left.length){toast("All words done. Press Reset to start over.");return}
+  S.ui.sp={mode:"listen",custom:"sw",folder:f,q:shuffle(left).map(w=>({w,cd:{}})),i:0,res:null,ok:0,bad:0,hint:false,miss:[]};
+  S.view="spell";render();scrollTo(0,0);
+}
+function lessonSpell(mode){
+  const L=S.lessons["F"+S.ui.ln];if(!L)return;
+  let q=L.words.filter(w=>L.cards[w]).map(w=>({w,cd:L.cards[w]}));
+  if(mode==="sent"){q=q.map(x=>{const ex=(x.cd.ex||[]).filter(s=>spWords(s).length>=3&&spWords(s).length<=14);return ex.length?{w:x.w,cd:x.cd,sent:ex[Math.floor(Math.random()*ex.length)]}:null}).filter(Boolean)}
+  if(!q.length){toast("No words to practise in this lesson.");return}
+  S.ui.sp={mode,custom:"lesson",q:shuffle(q),i:0,res:null,ok:0,bad:0,hint:false,miss:[]};
+  S.view="spell";render();scrollTo(0,0);
+}
+function vLessonSpell(L){
+  return lessonTop("Spelling")+`<div class="card"><p class="bn">Write the spelling of this lesson's ${L.words.length} words from memory. Wrong? Try again until it is right.</p></div>
+  <div class="card"><p class="bn"><b>Listen and write</b></p><p class="bn small mute">Listen to the word and write it.</p><button class="pri wide" data-act="lessonSpell" data-m="listen">Start</button></div>
+  <div class="card"><p class="bn"><b>Write from Bangla</b></p><p class="bn small mute">Read the Bangla meaning, then write the English word.</p><button class="pri wide" data-act="lessonSpell" data-m="bn">Start</button></div>
+  <div class="card"><p class="bn"><b>Write a sentence</b></p><p class="bn small mute">Listen to a sentence and write it exactly.</p><button class="pri wide" data-act="lessonSpell" data-m="sent">Start</button></div>`;
+}
+function swNewFolder(){
+  sheet(`<h3 style="margin:0 0 8px">New folder</h3><input id="fname" type="text" maxlength="30" placeholder="e.g. Hard words, Week 1" autocomplete="off" style="width:100%"><button class="pri wide" style="margin-top:10px" data-act="swFolderCreate">Create folder</button><button class="wide" style="margin-top:8px" data-act="closeSheet">Cancel</button>`);
+  setTimeout(()=>{const e=$("#fname");if(e)e.focus()},50);
+}
+function swMoveSheet(w){
+  const D=SW();const cur=D.fold[w]||"";
+  sheet(`<h3 style="margin:0 0 8px">Move “${esc(w)}”</h3>
+  <button class="wide ${cur===""?"sec":""}" data-act="swMoveTo" data-w="${esc(w)}" data-f="">No folder</button>
+  ${D.folders.map(f=>`<button class="wide ${cur===f?"sec":""}" style="margin-top:8px" data-act="swMoveTo" data-w="${esc(w)}" data-f="${esc(f)}">📁 ${esc(f)}</button>`).join("")}
+  <button class="wide ghost" style="margin-top:8px" data-act="closeSheet">Cancel</button>`);
+}
+function vSwords(){
+  const D=SW();const f=S.ui.swf||"*";const cur=swWords(f);const left=swLeft(f).length;
+  const chips=[["*","All",D.words.length]].concat(D.folders.map(x=>[x,"📁 "+x,D.words.filter(w=>D.fold[w]===x).length]))
+    .map(([k,n,c])=>`<button class="chip ${f===k?"on":""}" data-act="swFolder" data-f="${esc(k)}">${esc(n)} <span style="opacity:.7">${c}</span></button>`).join("")+`<button class="chip" data-act="swFolderNew">＋ New folder</button>`;
+  return `<div class="row"><button class="ghost" data-act="tab" data-v="home" aria-label="Back">←</button><h1 class="grow" style="margin:0">${f==="*"?"Spelling words":esc(f)}</h1><span class="tag">${cur.length}</span></div>
+  <div class="chips" style="margin:12px 0 4px">${chips}</div>
+  ${f==="*"?"":`<div class="row" style="margin:6px 0"><button class="small ghost" data-act="swFolderDel" data-f="${esc(f)}">🗑 Delete folder</button></div>`}
+  <div class="card"><p class="bn"><b>Practice</b></p><p class="bn small mute">Random word each time, no repeats. ${cur.length?`${left} of ${cur.length} left${f==="*"?"":" in this folder"}.`:"Add words below to begin."}</p>
+  <div class="grid2"><button class="pri" data-act="swStart" ${cur.length?"":"disabled"}>${left&&left<cur.length?"Continue":"Start"}</button><button data-act="swReset" data-f="${esc(f)}" ${cur.length?"":"disabled"}>↺ Reset</button></div></div>
+  <div class="card"><p class="bn small mute">${f==="*"?"Add words you find hard to spell.":"New words go into “"+esc(f)+"”."} Separate several with commas or new lines.</p>
+  <textarea id="swin" rows="2" placeholder="e.g. necessary, accommodation, receive" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" style="width:100%"></textarea>
+  <button class="pri wide" style="margin-top:8px" data-act="swAdd">Add words</button></div>
+  <div class="mlist">${cur.map(w=>{const done=(D.used[f]||[]).includes(w);return `<div class="mitem"><div class="mrow" style="cursor:default"><button class="say" style="min-height:40px;min-width:40px" data-act="say" data-t="${esc(w)}" aria-label="Listen">🔊</button><span class="mw">${esc(w)}</span><span class="grow"></span>${done?`<span class="tag">✓</span>`:""}<button class="small ghost" style="min-height:40px;padding:0 10px" data-act="swMove" data-w="${esc(w)}" aria-label="Move">📁${D.fold[w]?" "+esc(D.fold[w]):""}</button><button class="small ghost" style="min-height:40px;padding:0 10px" data-act="swDel" data-w="${esc(w)}" aria-label="Delete">🗑</button></div></div>`}).join("")||`<p class="bn small mute" style="padding:14px">No words yet.</p>`}</div>`;
+}
 /* ---------- My own words (AI-made cards) ---------- */
 function myLesson(d){d=d||{};return{n:0,key:"MY",words:d.words||[],cards:d.cards||{},folders:d.folders||[],fold:d.fold||{},passages:[],review:[],my:true,ai:true}}
 function myL(){return S.lessons.MY||(S.lessons.MY=myLesson(LS.get("my")))}
@@ -1264,7 +1328,7 @@ function appBack(){
     closeSheet();return;
   }
   if(S.view==="lesson"){stopSpeak();saveMeta();S.view="lessons";render();scrollTo(0,0);return}
-  if(S.view==="spell"&&S.ui.sp&&S.ui.sp.mode){stopSpeak();S.ui.sp=null;render();scrollTo(0,0);return}
+  if(S.view==="spell"&&S.ui.sp&&S.ui.sp.mode){stopSpeak();S.view=spRet(S.ui.sp);S.ui.sp=null;render();scrollTo(0,0);return}
   if(S.view!=="home"&&S.view!=="landing"){stopSpeak();S.view="home";render();scrollTo(0,0)}
 }
 window.addEventListener("popstate",()=>{
@@ -1354,6 +1418,22 @@ document.addEventListener("click",e=>{
   case"say":speak(b.dataset.t);break;
   case"theme":applyTheme(curTheme()==="dark"?"light":"dark");render();break;
   case"lpPick":if(S.ui.lp){S.ui.lp.i=+b.dataset.i;S.ui.lp.auto=false;lpStop();lpApply()}break;
+  case"swOpen":S.view="swords";render();scrollTo(0,0);break;
+  case"swFolder":S.ui.swf=b.dataset.f;render();scrollTo(0,0);break;
+  case"swFolderNew":swNewFolder();break;
+  case"swFolderCreate":{const e=$("#fname");const n=((e&&e.value)||"").trim().replace(/\s+/g," ");const D=SW();
+    if(!n){toast("Enter a folder name.");break}
+    if(D.folders.some(x=>x.toLowerCase()===n.toLowerCase())){toast("That folder already exists.");break}
+    D.folders.push(n);S.ui.swf=n;swPersist();closeSheet();render();toast("Folder created.");break}
+  case"swFolderDel":{const f=b.dataset.f,D=SW();if(confirm("Delete folder “"+f+"”? Its words stay in All."))
+    {D.folders=D.folders.filter(x=>x!==f);for(const w in D.fold)if(D.fold[w]===f)delete D.fold[w];delete D.used[f];S.ui.swf="*";swPersist();render();toast("Folder deleted.")}break}
+  case"swAdd":swAdd();break;
+  case"swStart":swStart();break;
+  case"swReset":{const D=SW(),f=b.dataset.f||"*";D.used[f]=[];swPersist();if(S.ui.sp){stopSpeak();S.ui.sp=null;S.view="swords"}render();toast("List reset.");break}
+  case"swMove":swMoveSheet(b.dataset.w);break;
+  case"swMoveTo":{const D=SW(),w=b.dataset.w,f=b.dataset.f;if(f)D.fold[w]=f;else delete D.fold[w];swPersist();closeSheet();render();toast(f?"Moved to “"+f+"”.":"Removed from folder.");break}
+  case"swDel":{const D=SW(),w=b.dataset.w;D.words=D.words.filter(x=>x!==w);delete D.fold[w];for(const k in D.used)D.used[k]=D.used[k].filter(x=>x!==w);swPersist();render();break}
+  case"lessonSpell":lessonSpell(b.dataset.m);break;
   case"mineOpen":S.view="mine";render();scrollTo(0,0);break;
   case"myAdd":myAdd();break;
   case"myToggle":{const o=S.ui.mopen=S.ui.mopen||{},w=b.dataset.w;if(o[w])delete o[w];else o[w]=1;render();break}
@@ -1372,7 +1452,8 @@ document.addEventListener("click",e=>{
   case"myRegen":myRegen(b.dataset.w);break;
   case"spellOpen":S.ui.sp=null;S.view="spell";render();scrollTo(0,0);break;
   case"spellStart":spellStart(b.dataset.m);break;
-  case"spellExit":stopSpeak();S.ui.sp=null;S.view="spell";render();scrollTo(0,0);break;
+  case"spellExit":stopSpeak();S.view=spRet(S.ui.sp);S.ui.sp=null;render();scrollTo(0,0);break;
+  case"spellSkip":{const sp=S.ui.sp,it=sp.q[sp.i];sp.q.push({w:it.w,cd:it.cd});stopSpeak();sp.i++;sp.res=null;sp.hint=false;render();scrollTo(0,0);break}
   case"spellSay":spellSpeakNow(false);break;
   case"spellSlow":spellSpeakNow(true);break;
   case"spellHint":S.ui.sp.hint=true;{const v=($("#spin")||{}).value||"";render();const e=$("#spin");if(e)e.value=v}break;
@@ -1425,9 +1506,9 @@ document.addEventListener("click",e=>{
   case"newPrompt":clearInterval(flTimer);S.ui.fl=null;render();break;
   case"flStart":{const F=S.ui.fl;if(F.run)break;F.left=F.left||[240,180,120][Math.min(F.round,2)];F.run=true;clearInterval(flTimer);flTimer=setInterval(flTick,1000);render();break}
   case"flNext":{const F=S.ui.fl;clearInterval(flTimer);F.run=false;F.left=0;F.round=F.round>=2?0:F.round+1;render();break}
-  case"export":{const data=JSON.stringify({meta:S.meta,prog:S.prog,my:LS.get("my")});navigator.clipboard.writeText(data).then(()=>toast("Copied.")).catch(()=>sheet(`<p class="bn">Copy the text below and keep it:</p><textarea readonly>${esc(data)}</textarea><button class="wide" data-act="closeSheet">Close</button>`));break}
+  case"export":{const data=JSON.stringify({meta:S.meta,prog:S.prog,my:LS.get("my"),sw:LS.get("sw")});navigator.clipboard.writeText(data).then(()=>toast("Copied.")).catch(()=>sheet(`<p class="bn">Copy the text below and keep it:</p><textarea readonly>${esc(data)}</textarea><button class="wide" data-act="closeSheet">Close</button>`));break}
   case"importOpen":sheet(`<p class="bn">Paste the progress you copied earlier:</p><textarea id="imp"></textarea><button class="pri wide" style="margin-top:8px" data-act="importDo">Import</button><button class="wide" style="margin-top:8px" data-act="closeSheet">Cancel</button>`);break;
-  case"importDo":{try{const d=JSON.parse($("#imp").value);if(!d.meta||!d.prog)throw 0;S.meta=Object.assign(newMeta(),d.meta);S.prog=d.prog;if(d.my&&d.my.words){S.lessons.MY=myLesson(d.my);save("my",d.my)}saveProg(Object.keys(S.prog));saveMeta();closeSheet();render();toast("Progress imported.")}catch(err){toast("Invalid text.")}break}
+  case"importDo":{try{const d=JSON.parse($("#imp").value);if(!d.meta||!d.prog)throw 0;S.meta=Object.assign(newMeta(),d.meta);S.prog=d.prog;if(d.my&&d.my.words){S.lessons.MY=myLesson(d.my);save("my",d.my)}if(d.sw&&d.sw.words){S.sw=null;save("sw",d.sw)}saveProg(Object.keys(S.prog));saveMeta();closeSheet();render();toast("Progress imported.")}catch(err){toast("Invalid text.")}break}
   }
 });
 boot();
