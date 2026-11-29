@@ -604,20 +604,20 @@ function vLesson(){
   return vLearn(L)+err;
 }
 function exList(cd){
-  const T=LS.get("tr")||{};
+  const T=LS.get("tr2")||{};
   return (cd.ex||[]).map(s=>{
     const has=!!T[s],on=!!(S.ui.trOn&&S.ui.trOn[s]),busy=S.ui.trBusy===s;
-    return `<li><button class="say" data-act="say" data-t="${esc(s)}" aria-label="Listen">🔊</button><div class="exb"><span>${esc(s)}</span>${has&&on?`<div class="trl bnf">${esc(T[s])}</div>`:""}</div><button class="trbtn ${has&&on?"on":""}" data-act="trSent" data-t="${esc(s)}" aria-label="Translate to Bangla" ${busy?"disabled":""}>${busy?"…":"বাং"}</button></li>`}).join("")}
-async function trSent(s){
-  const T=LS.get("tr")||{};S.ui.trOn=S.ui.trOn||{};
+    return `<li><button class="say" data-act="say" data-t="${esc(s)}" aria-label="Listen">🔊</button><div class="exb"><span>${esc(s)}</span>${has&&on?`<div class="trl bnf">${esc(T[s])}</div>`:""}</div><button class="trbtn ${has&&on?"on":""}" data-act="trSent" data-t="${esc(s)}" data-b="${esc(cd.bn||"")}" aria-label="Translate to Bangla" ${busy?"disabled":""}>${busy?"…":"বাং"}</button></li>`}).join("")}
+async function trSent(s,bn){
+  const T=LS.get("tr2")||{};S.ui.trOn=S.ui.trOn||{};
   if(T[s]){S.ui.trOn[s]=!S.ui.trOn[s];render();return}
   if(!ORCFG().key){toast("Add your OpenRouter key first.");chatOpen();return}
   if(S.ui.trBusy)return;
   S.ui.trBusy=s;render();
   try{
-    const o=await orChat([{role:"system",content:"You translate English into natural, everyday spoken Bangla (Bengali script), the way people really talk, not stiff textbook Bangla. Keep names and unavoidable technical words as they are. Output only the translation, nothing else."},{role:"user",content:s}],t=>t.trim().length>1,600);
+    const o=await orChat([{role:"system",content:"You translate English sentences into natural, everyday spoken Bangla (Bengali script). Translate the MEANING with real Bangla words. Never just write English words in Bangla letters (for example do not write equity as ইকুইটি; write the Bangla meaning such as ন্যায্যতা or মালিকানা-অংশ, whichever fits). Only keep a word in transliterated form if it is a person or place name, or a technology term that Bangla speakers really say in English (like computer, phone, internet). Output only the Bangla translation, nothing else."},{role:"user",content:s+(bn?"\n\nHint: the key word in this sentence means \""+bn+"\" in Bangla here.":"")}],t=>t.trim().length>1,600);
     const t=o.text.trim().replace(/^["“]|["”]$/g,"");
-    const T2=LS.get("tr")||{};T2[s]=t;LS.set("tr",T2);S.ui.trOn[s]=true;
+    const T2=LS.get("tr2")||{};T2[s]=t;LS.set("tr2",T2);S.ui.trOn[s]=true;
   }catch(e){
     toast(e&&e.code==="badkey"?"Invalid key. Re-enter it from ⚙️.":"Could not translate: "+((e&&e.message)||"unknown error"));
   }
@@ -1345,7 +1345,7 @@ document.addEventListener("click",e=>{
   case"exportContent":exportContent();break;
   case"expPart":expPart(b.dataset.i);break;
   case"lfilter":S.ui.lf=b.dataset.f;render();break;
-  case"trSent":trSent(b.dataset.t);break;
+  case"trSent":trSent(b.dataset.t,b.dataset.b);break;
   case"useWord":useWord(b.dataset.w);break;
   case"toggleKnown":{const w=b.dataset.w;if(isKnown(w))delete S.prog[w];else setP(w,["k",0,0,2.5,0,0,0]);saveProg([w]);render();break}
   case"regen":generate(c.n);break;
