@@ -566,7 +566,7 @@ function setTabs(){const f=$("#fab");if(f)f.hidden=S.view==="landing"||S.view===
 function render(){
   setTabs();const a=$("#app");
   const v=S.view;
-  a.innerHTML=v==="home"?vHome():v==="landing"?vLanding():v==="lessons"?vLessons():v==="lesson"?vLesson():v==="review"?vReview():v==="mine"?vMine():v==="spell"?vSpell():v==="swords"?vSwords():v==="words"?vWords():vFluency();
+  a.innerHTML=v==="home"?vHome():v==="landing"?vLanding():v==="lessons"?vLessons():v==="lesson"?vLesson():v==="review"?vReview():v==="mine"?vMine():v==="spell"?vSpell():v==="swords"?vSwords():v==="phrases"?vPhrases():v==="words"?vWords():vFluency();
   if(v==="home")renderSettingsVoices();
   if(v==="words")renderWordList();
   if(v==="spell")spellAfter();
@@ -806,6 +806,7 @@ function vHome(){
    ${tile("spellOpen","",ICON.pen,"Spelling","Write spellings from audio or meaning")}
    ${tile("mineOpen","",ICON.plus,"My words","Add your own words")}
    ${tile("swOpen","",ICON.pen,"Spelling words","Your hard words, random practice")}
+   ${tile("phOpen","",ICON.mic,"Phrases","Ready-made phrases for real talk")}
   </div>
   <div class="card stat"><div><b>${doneCount()}</b><span class="bn">Lessons done</span></div><div><b>${k}</b><span class="bn">Already known</span></div><div><b>${tomorrow}</b><span class="bn">Review tomorrow</span></div></div>
   <details class="card"><summary class="bn">Settings and backup</summary>
@@ -1136,6 +1137,78 @@ function spellCheck(){
 function spRefHTML(sentence,b,fb){let k=0;return sentence.split(/\s+/).map(tok=>{const ws=spWords(tok);if(!ws.length)return esc(tok);const hit=fb[k];k+=ws.length;return `<span style="color:${hit?"var(--ok)":"var(--red)"}">${esc(tok)}</span>`}).join(" ")}
 function spTypedHTML(typed,a,fa){let k=0;return typed.split(/\s+/).map(tok=>{const ws=spWords(tok);if(!ws.length)return esc(tok);const hit=fa[k];k+=ws.length;return `<span style="${hit?"":"color:var(--red);text-decoration:line-through"}">${esc(tok)}</span>`}).join(" ")}
 
+
+/* ---------- Phrases: ready-made spoken phrases ---------- */
+const PH_CATS=[["daily","Daily talk"],["opinion","Opinions"],["agree","Agree & disagree"],["polite","Requests & politeness"],["study","University & work"],["ielts","IELTS speaking"],["uk","Living in the UK"]];
+const PHRASES=[
+["daily","How's it going?","কেমন চলছে?","Casual greeting to a friend or colleague.",["Hey Sam, how's it going?","Not bad, how's it going with you?"]],
+["daily","I'm running late.","আমার দেরি হচ্ছে।","Tell someone you will arrive after the agreed time.",["Sorry, I'm running late. I'll be there in ten minutes.","She's running late because of the traffic."]],
+["daily","It slipped my mind.","আমার মনে ছিল না, ভুলে গিয়েছিলাম।","Politely admit you forgot something.",["Sorry, it completely slipped my mind.","The meeting slipped my mind, so I missed it."]],
+["daily","Let's catch up.","চলো অনেক দিন পর কথা বলি বা দেখা করি।","Suggest meeting or talking after a long gap.",["We should catch up sometime this week.","Let's catch up over a cup of tea."]],
+["daily","Sounds good to me.","আমার কাছে ঠিক মনে হচ্ছে।","Agree to a plan or suggestion.",["Dinner at eight? Sounds good to me.","Sounds good to me. Let's do it."]],
+["daily","Make yourself at home.","নিজের বাড়ির মতো মনে করো।","Welcome a guest warmly.",["Come in and make yourself at home.","Please make yourself at home while I make tea."]],
+["opinion","In my opinion, …","আমার মতে, …","Neutral way to start giving your view.",["In my opinion, learning online is more flexible.","In my opinion, the first plan is better."]],
+["opinion","To be honest, …","সত্যি বলতে, …","Introduce a frank or slightly surprising view.",["To be honest, I didn't enjoy the film.","To be honest, I prefer studying at night."]],
+["opinion","As far as I'm concerned, …","আমার দিক থেকে দেখলে, …","Share a firm personal view.",["As far as I'm concerned, health comes first.","As far as I'm concerned, the problem is solved."]],
+["opinion","I tend to think that …","আমি সাধারণত মনে করি যে …","Give a softer, less absolute opinion.",["I tend to think that simple plans work best.","I tend to think that people learn faster by speaking."]],
+["opinion","It seems to me that …","আমার কাছে মনে হয় যে …","Give an opinion carefully, not too strongly.",["It seems to me that prices are getting higher.","It seems to me that he is not ready yet."]],
+["opinion","From my point of view, …","আমার দৃষ্টিকোণ থেকে, …","Explain your view with some reasoning.",["From my point of view, technology saves time.","From my point of view, this is the best option."]],
+["agree","I couldn't agree more.","আমি পুরোপুরি একমত।","Strong agreement.",["You're right. I couldn't agree more.","I couldn't agree more with your idea."]],
+["agree","That's a good point.","ভালো কথা বলেছ।","Show that you value what someone said.",["That's a good point. I hadn't thought of that.","That's a good point, but let me add something."]],
+["agree","I see what you mean, but …","তোমার কথা বুঝতে পারছি, কিন্তু …","Disagree politely.",["I see what you mean, but it costs too much.","I see what you mean, but I have a different view."]],
+["agree","I'm afraid I disagree.","দুঃখিত, আমি একমত নই।","Polite and formal disagreement.",["I'm afraid I disagree with that idea.","I'm afraid I disagree, for two reasons."]],
+["agree","It depends on …","এটা নির্ভর করে … এর ওপর।","When the answer is not simply yes or no.",["It depends on the weather.","It depends on how much time you have."]],
+["agree","Fair enough.","ঠিক আছে, মেনে নিলাম।","Accept someone's point or reason.",["You need more time? Fair enough.","Fair enough, let's do it your way."]],
+["polite","Could you do me a favour?","আমার একটা উপকার করতে পারবে?","Ask for help in a friendly way.",["Could you do me a favour and check this email?","Could you do me a favour? I need a lift."]],
+["polite","Would you mind …ing?","আপনার কি আপত্তি আছে …?","Polite request, add a verb with -ing.",["Would you mind closing the window?","Would you mind waiting a moment?"]],
+["polite","I was wondering if you could …","আপনি কি পারবেন …, ভাবছিলাম।","Very polite and indirect request.",["I was wondering if you could help me with this form.","I was wondering if you could send me the file."]],
+["polite","Sorry to bother you, but …","বিরক্ত করছি বলে দুঃখিত, কিন্তু …","Start a request to a busy or unknown person.",["Sorry to bother you, but is this seat free?","Sorry to bother you, but do you know the time?"]],
+["polite","Thanks a lot, I really appreciate it.","অনেক ধন্যবাদ, আমি সত্যিই কৃতজ্ঞ।","Thank someone warmly for help.",["Thanks a lot, I really appreciate it.","You helped me so much. I really appreciate it."]],
+["polite","No worries.","কোনো সমস্যা নেই।","Reply to thanks or an apology, informal.",["Sorry I'm late. — No worries.","Thanks for your help. — No worries at all."]],
+["study","Could you explain that again?","আবার একটু ব্যাখ্যা করবেন?","Ask a teacher or colleague to repeat an explanation.",["Sorry, could you explain that again?","Could you explain that again, more slowly?"]],
+["study","I'd like to make an appointment.","আমি একটা appointment নিতে চাই।","Book a meeting with a teacher or office.",["I'd like to make an appointment with my supervisor.","I'd like to make an appointment for Monday."]],
+["study","I'm working on …","আমি … নিয়ে কাজ করছি।","Say what project or task you are doing.",["I'm working on my final-year project.","I'm working on a research paper."]],
+["study","The deadline is coming up.","deadline ঘনিয়ে আসছে।","Say that a due date is near.",["The deadline is coming up, so I'm busy.","The deadline is coming up next week."]],
+["study","Could you give me some feedback?","আপনি কি আমাকে কিছু মতামত দিতে পারবেন?","Ask for comments on your work.",["Could you give me some feedback on my report?","Could you give me some feedback before I submit it?"]],
+["study","Let me get back to you.","আমি পরে আপনাকে জানাচ্ছি।","Promise to answer later.",["Let me get back to you by tomorrow.","I'm not sure yet. Let me get back to you."]],
+["ielts","Well, let me think about that.","আচ্ছা, ভাবতে দিন।","Get a few seconds to think before answering.",["Well, let me think about that for a second.","Well, let me think. I would say yes."]],
+["ielts","That's an interesting question.","এটা মজার প্রশ্ন।","Start an answer while you organise your ideas.",["That's an interesting question. I've never thought about it.","That's an interesting question, actually."]],
+["ielts","Generally speaking, …","সাধারণভাবে বললে, …","Give a general answer before details.",["Generally speaking, I prefer quiet places.","Generally speaking, people here are friendly."]],
+["ielts","One reason for this is that …","এর একটা কারণ হলো …","Give a reason and develop your answer.",["One reason for this is that it saves money.","One reason for this is that it is more convenient."]],
+["ielts","For instance, …","যেমন, …","Give an example to support your point.",["For instance, I use apps to learn new words.","For instance, my brother studies abroad."]],
+["ielts","What I mean is …","আমি বলতে চাইছি …","Explain again in simpler words.",["What I mean is, it is not easy for everyone.","What I mean is, I like both options."]],
+["uk","Cheers.","ধন্যবাদ। (অনানুষ্ঠানিক, ব্রিটিশ)","Casual British thanks, or sometimes goodbye.",["Here's your coffee. — Cheers.","Cheers for the lift!"]],
+["uk","You alright?","কেমন আছো? (ব্রিটিশ অভিবাদন)","Casual British greeting. It is not asking about a problem.",["Hiya, you alright?","You alright? — Yeah, I'm good, you?"]],
+["uk","Could I have a … please?","আমি কি একটা … পেতে পারি?","Order food or drink politely.",["Could I have a tea, please?","Could I have the bill, please?"]],
+["uk","Sorry, could you say that again?","দুঃখিত, আবার বলবেন?","Ask someone to repeat, useful with fast accents.",["Sorry, could you say that again?","Sorry, could you say that again more slowly?"]],
+["uk","Where can I find …?","আমি … কোথায় পাব?","Ask for a place or item in a shop or building.",["Where can I find the library?","Where can I find a pharmacy near here?"]],
+["uk","I'm just looking, thanks.","আমি শুধু দেখছি, ধন্যবাদ।","Politely tell a shop assistant you do not need help yet.",["I'm just looking, thanks.","I'm just looking for now, thanks."]],
+];
+function PHD(){return S.ph||(S.ph=Object.assign({done:{}},LS.get("ph")||{}))}
+function phSave(){save("ph",PHD())}
+function phDone(){const D=PHD().done;return PHRASES.filter(p=>D[p[1]]).length}
+function phList(cat){return PHRASES.filter(p=>!cat||cat==="*"||p[0]===cat)}
+function vPhrases(){
+  const D=PHD().done,cat=S.ui.phc||"*",pr=S.ui.phr;
+  if(pr){
+    if(pr.i>=pr.q.length)return `<div class="card" style="text-align:center"><h1>All done!</h1><p class="bn">You finished this round.</p><button class="pri wide" data-act="phExit">Back to list</button></div>`;
+    const p=pr.q[pr.i];
+    return `<div class="row"><button class="ghost" data-act="phExit" aria-label="Close">✕</button><p class="grow bn mute" style="margin:0;text-align:center">${pr.q.length-pr.i} left</p><span class="tag">${phDone()} ✓</span></div>
+    <div class="card"><p class="bn small mute">How do you say this in English?</p><p class="bnf" style="font-size:26px;font-weight:600;margin:8px 0">${esc(p[2])}</p><p class="small mute">${esc(p[3])}</p></div>
+    ${pr.show?`<div class="card" style="border-color:var(--ok)"><p class="word" style="font-size:28px;margin:0 0 10px">${esc(p[1])}</p>${p[4].map(s=>`<p style="margin:6px 0"><button class="say" data-act="say" data-t="${esc(s)}" aria-label="Listen">🔊</button> ${esc(s)}</p>`).join("")}</div>
+    <p class="bn small mute">Say the phrase and one example aloud, then choose:</p>
+    <div class="grid2"><button class="pri" data-act="phGot">✓ I can say it</button><button data-act="phLater">↻ Again later</button></div>`
+    :`<p class="bn small mute">Try to say it aloud first.</p><button class="pri wide" data-act="phShow">Show phrase</button>`}`;
+  }
+  const chips=[["*","All",PHRASES.length]].concat(PH_CATS.map(([k,n])=>[k,n,PHRASES.filter(p=>p[0]===k).length]))
+    .map(([k,n,c])=>`<button class="chip ${cat===k?"on":""}" data-act="phCat" data-c="${k}">${esc(n)} <span style="opacity:.7">${c}</span></button>`).join("");
+  const list=phList(cat);const left=list.filter(p=>!D[p[1]]).length;
+  return `<div class="row"><button class="ghost" data-act="tab" data-v="home" aria-label="Back">←</button><h1 class="grow" style="margin:0">Phrases</h1><span class="tag">${phDone()}/${PHRASES.length}</span></div>
+  <p class="bn small mute" style="margin:8px 0">Ready-made phrases for real conversations. Listen, say them aloud, and mark the ones you can say.</p>
+  <div class="chips" style="margin:8px 0">${chips}</div>
+  <div class="card"><p class="bn"><b>Practice</b></p><p class="bn small mute">See the Bangla meaning, say the phrase, then check. ${left} not learned yet${cat==="*"?"":" in this group"}.</p><button class="pri wide" data-act="phPractice" ${left?"":"disabled"}>Start practice</button></div>
+  <div class="mlist">${list.map(p=>{const o=!!(S.ui.pho&&S.ui.pho[p[1]]);const dn=!!D[p[1]];return `<div class="mitem ${o?"open":""}"><button class="mrow" data-act="phRow" data-p="${esc(p[1])}" aria-expanded="${o}"><span class="mw" style="font-size:19px;max-width:none;flex:1">${esc(p[1])}</span>${dn?`<span class="tag">✓</span>`:""}<span class="mchev">${o?"▴":"▾"}</span></button>${o?`<div class="mbody"><div class="wc-bn"><span class="bnmean" style="font-size:22px">${esc(p[2])}</span></div><div class="wc-lab">When to use</div><p style="margin:0">${esc(p[3])}</p><div class="wc-lab">Examples</div><ul class="ex">${p[4].map(s=>`<li><button class="say" data-act="say" data-t="${esc(s)}" aria-label="Listen">🔊</button><div class="exb"><span>${esc(s)}</span></div></li>`).join("")}</ul><div class="wc-acts"><button data-act="say" data-t="${esc(p[1].replace(/…/g,""))}">🔊 Phrase</button><button class="${dn?"":"pri"}" data-act="phToggle" data-p="${esc(p[1])}">${dn?"↶ Not yet":"✓ I can say it"}</button></div></div>`:""}</div>`}).join("")}</div>`;
+}
 /* ---------- Spelling words (own list, folders, random without replacement) + lesson spelling ---------- */
 function spRet(sp){return sp&&sp.custom==="sw"?"swords":sp&&sp.custom==="lesson"?"lesson":"spell"}
 function SW(){return S.sw||(S.sw=Object.assign({words:[],folders:[],fold:{},used:{}},LS.get("sw")||{}))}
@@ -1328,6 +1401,7 @@ function appBack(){
     closeSheet();return;
   }
   if(S.view==="lesson"){stopSpeak();saveMeta();S.view="lessons";render();scrollTo(0,0);return}
+  if(S.view==="phrases"&&S.ui.phr){S.ui.phr=null;render();scrollTo(0,0);return}
   if(S.view==="spell"&&S.ui.sp&&S.ui.sp.mode){stopSpeak();S.view=spRet(S.ui.sp);S.ui.sp=null;render();scrollTo(0,0);return}
   if(S.view!=="home"&&S.view!=="landing"){stopSpeak();S.view="home";render();scrollTo(0,0)}
 }
@@ -1418,6 +1492,15 @@ document.addEventListener("click",e=>{
   case"say":speak(b.dataset.t);break;
   case"theme":applyTheme(curTheme()==="dark"?"light":"dark");render();break;
   case"lpPick":if(S.ui.lp){S.ui.lp.i=+b.dataset.i;S.ui.lp.auto=false;lpStop();lpApply()}break;
+  case"phOpen":S.ui.phr=null;S.view="phrases";render();scrollTo(0,0);break;
+  case"phRow":{const o=S.ui.pho=S.ui.pho||{},k=b.dataset.p;if(o[k])delete o[k];else o[k]=1;render();break}
+  case"phCat":S.ui.phc=b.dataset.c;render();break;
+  case"phExit":S.ui.phr=null;render();scrollTo(0,0);break;
+  case"phToggle":{const D=PHD().done,k=b.dataset.p;if(D[k])delete D[k];else D[k]=Date.now();phSave();render();break}
+  case"phPractice":{const D=PHD().done;const q=shuffle(phList(S.ui.phc||"*").filter(p=>!D[p[1]]));if(!q.length)break;S.ui.phr={q,i:0,show:false};render();scrollTo(0,0);break}
+  case"phShow":{const pr=S.ui.phr;pr.show=true;render();speak(pr.q[pr.i][1].replace(/…/g,""),.9);break}
+  case"phGot":{const pr=S.ui.phr,p=pr.q[pr.i];PHD().done[p[1]]=Date.now();phSave();pr.i++;pr.show=false;stopSpeak();render();scrollTo(0,0);break}
+  case"phLater":{const pr=S.ui.phr;pr.q.push(pr.q[pr.i]);pr.i++;pr.show=false;stopSpeak();render();scrollTo(0,0);break}
   case"swOpen":S.view="swords";render();scrollTo(0,0);break;
   case"swFolder":S.ui.swf=b.dataset.f;render();scrollTo(0,0);break;
   case"swFolderNew":swNewFolder();break;
@@ -1506,9 +1589,9 @@ document.addEventListener("click",e=>{
   case"newPrompt":clearInterval(flTimer);S.ui.fl=null;render();break;
   case"flStart":{const F=S.ui.fl;if(F.run)break;F.left=F.left||[240,180,120][Math.min(F.round,2)];F.run=true;clearInterval(flTimer);flTimer=setInterval(flTick,1000);render();break}
   case"flNext":{const F=S.ui.fl;clearInterval(flTimer);F.run=false;F.left=0;F.round=F.round>=2?0:F.round+1;render();break}
-  case"export":{const data=JSON.stringify({meta:S.meta,prog:S.prog,my:LS.get("my"),sw:LS.get("sw")});navigator.clipboard.writeText(data).then(()=>toast("Copied.")).catch(()=>sheet(`<p class="bn">Copy the text below and keep it:</p><textarea readonly>${esc(data)}</textarea><button class="wide" data-act="closeSheet">Close</button>`));break}
+  case"export":{const data=JSON.stringify({meta:S.meta,prog:S.prog,my:LS.get("my"),sw:LS.get("sw"),ph:LS.get("ph")});navigator.clipboard.writeText(data).then(()=>toast("Copied.")).catch(()=>sheet(`<p class="bn">Copy the text below and keep it:</p><textarea readonly>${esc(data)}</textarea><button class="wide" data-act="closeSheet">Close</button>`));break}
   case"importOpen":sheet(`<p class="bn">Paste the progress you copied earlier:</p><textarea id="imp"></textarea><button class="pri wide" style="margin-top:8px" data-act="importDo">Import</button><button class="wide" style="margin-top:8px" data-act="closeSheet">Cancel</button>`);break;
-  case"importDo":{try{const d=JSON.parse($("#imp").value);if(!d.meta||!d.prog)throw 0;S.meta=Object.assign(newMeta(),d.meta);S.prog=d.prog;if(d.my&&d.my.words){S.lessons.MY=myLesson(d.my);save("my",d.my)}if(d.sw&&d.sw.words){S.sw=null;save("sw",d.sw)}saveProg(Object.keys(S.prog));saveMeta();closeSheet();render();toast("Progress imported.")}catch(err){toast("Invalid text.")}break}
+  case"importDo":{try{const d=JSON.parse($("#imp").value);if(!d.meta||!d.prog)throw 0;S.meta=Object.assign(newMeta(),d.meta);S.prog=d.prog;if(d.my&&d.my.words){S.lessons.MY=myLesson(d.my);save("my",d.my)}if(d.sw&&d.sw.words){S.sw=null;save("sw",d.sw)}if(d.ph&&d.ph.done){S.ph=null;save("ph",d.ph)}saveProg(Object.keys(S.prog));saveMeta();closeSheet();render();toast("Progress imported.")}catch(err){toast("Invalid text.")}break}
   }
 });
 boot();
