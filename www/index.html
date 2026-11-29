@@ -1102,7 +1102,7 @@ function vSpell(){
   if(res){
     fb=`<div class="card" style="border-color:${res.ok?"var(--ok)":"var(--red)"}"><p class="bn"><b>${res.ok?"✓ Correct!":(res.part?"Almost correct":"✗ Wrong")}</b></p>${res.html}
     ${sp.mode==="sent"||!(cd.bn||cd.ipa)?"":`<p class="bnf small mute" style="margin-top:8px">${esc(cd.bn||"")}${cd.ipa?" · /"+esc(cd.ipa)+"/":""}</p>`}</div>
-    ${res.ok?"":`<button class="wide" style="margin-bottom:8px" data-act="spellRetry">↻ Try again</button>`}
+    <button class="${res.ok?"ghost ":""}wide" style="margin-bottom:8px" data-act="spellRetry">↻ Try again</button>
     ${sp.custom==="sw"&&!res.ok?`<button class="ghost wide" data-act="spellSkip">Skip for now</button>`:`<button class="${res.ok?"pri ":"ghost "}wide" data-act="spellNext">${sp.i===sp.q.length-1?"See results":"Next →"}</button>`}`;
   }else fb=`<button class="pri wide" style="margin-top:10px" data-act="spellCheck">Check</button>`;
   return top+prompt+`<div style="margin:8px 0">${hint}</div>`+input+fb;
