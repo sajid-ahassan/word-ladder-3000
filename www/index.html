@@ -912,7 +912,7 @@ const ORCFG=()=>LS.get("or")||{};
 let ORMODELS=null;
 async function orList(force){
   const c=LS.get("ormodels");
-  if(!force&&c&&Date.now()-c.t<432e6&&c.list&&c.list.length)return c.list;
+  if(!force&&c&&Date.now()-c.t<432e6&&c.list&&c.list.length&&c.list.some(m=>!m.free))return c.list;
   const r=await fetch("https://openrouter.ai/api/v1/models");
   if(!r.ok)throw new Error("model list "+r.status);
   const j=await r.json();
@@ -922,16 +922,19 @@ async function orList(force){
     const p=m.pricing||{};const pr=(+p.prompt)+(+p.completion);
     return o.length===1&&o[0]==="text"&&i.includes("text")&&(m.context_length||0)>=16000&&isFinite(pr)&&pr>=0&&!tiny.test(m.id)&&!/embed|moderation|guard|safeguard/i.test(m.id)
   }).map(m=>({id:m.id,price:(+m.pricing.prompt)+(+m.pricing.completion),ctx:m.context_length,free:/:free$/.test(m.id)||((+m.pricing.prompt)+(+m.pricing.completion))===0}))
-    .sort((a,b)=>a.price-b.price||b.ctx-a.ctx).slice(0,30);
-  LS.set("ormodels",{t:Date.now(),list});return list;
+    .sort((a,b)=>a.price-b.price||b.ctx-a.ctx);
+  const fr=list.filter(m=>m.free).slice(0,10),pd=list.filter(m=>!m.free).slice(0,20);const L2=fr.concat(pd);
+  LS.set("ormodels",{t:Date.now(),list});return L2;
 }
 async function orChat(msgs,check,maxTok){
   const cfg=ORCFG();if(!cfg.key)throw Object.assign(new Error("nokey"),{code:"nokey"});
   let cand;
   if(cfg.model)cand=[cfg.model];
-  else{const l=await orList();cand=l.slice(0,5).map(m=>m.id)}
+  else{const l=await orList();cand=l.filter(m=>m.free).slice(0,2).concat(l.filter(m=>!m.free).slice(0,3)).map(m=>m.id);var FREE=new Set(l.filter(m=>m.free).map(m=>m.id))}
+  let freeDead=false;
   let last=null;
   for(const model of cand){
+    if(freeDead&&FREE&&FREE.has(model))continue;
     const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),45000);
     try{
       const r=await fetch("https://openrouter.ai/api/v1/chat/completions",{method:"POST",signal:ac.signal,
@@ -944,6 +947,7 @@ async function orChat(msgs,check,maxTok){
       if(r.ok&&t&&(!check||check(t)))return{text:t,model};
       if(r.ok&&t){last=new Error("format");continue}
       last=new Error((j.error&&(j.error.message||j.error.code))||("HTTP "+r.status));last.status=r.status;
+      if(/free-models|free model/i.test(last.message))freeDead=true;
     }catch(e){clearTimeout(tm);if(e.code==="badkey")throw e;last=e}
   }
   throw last||new Error("failed");
