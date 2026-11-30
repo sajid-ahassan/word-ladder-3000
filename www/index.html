@@ -814,7 +814,9 @@ function vHome(){
   <p class="bn small" style="margin-top:14px">Speed: <b id="rateLbl">${S.meta.rate}</b></p><input type="range" min="0.7" max="1.2" step="0.05" value="${S.meta.rate}" data-act="rate">
   <div class="row" style="margin-top:12px"><button data-act="testVoice">🔊 Test voice</button><button data-act="chatOpen">💬 AI helper</button></div>
   <p class="bn small mute" style="margin-top:14px">${S.db&&S.uid?"✓ Progress is syncing to your Claude account.":"Progress is saved on this device only."}</p>
-  <div class="row"><button data-act="export">Copy progress</button><button data-act="importOpen">Import progress</button></div>
+  <p class="bn small mute" style="margin-top:10px">Uninstalling the app erases progress. Save a backup file first (Drive or Files), then restore it after reinstalling. Installing an update over the old app keeps everything.</p>
+  <div class="row"><button class="pri" data-act="exportFile">💾 Save backup file</button><button data-act="importFile">📂 Restore from file</button></div>
+  <div class="row" style="margin-top:6px"><button data-act="export">Copy progress</button><button data-act="importOpen">Paste progress</button></div>
   </details>
   <button class="ghost small bn" style="width:100%;border:0" data-act="about">How the app works</button>`;
 }
@@ -951,6 +953,30 @@ async function orChat(msgs,check,maxTok){
     }catch(e){clearTimeout(tm);if(e.code==="badkey")throw e;last=e}
   }
   throw last||new Error("failed");
+}
+function backupData(){return JSON.stringify({app:"word-ladder-3000",v:2,meta:S.meta,prog:S.prog,my:LS.get("my"),sw:LS.get("sw"),ph:LS.get("ph"),use:LS.get("use"),tr2:LS.get("tr2")})}
+let _FS=null,_SH=null;
+async function exportFile(){
+  const data=backupData(),name="word-ladder-backup-"+new Date().toISOString().slice(0,10)+".json";
+  try{const C=window.Capacitor;
+    if(C&&C.isNativePlatform&&C.isNativePlatform()){
+      _FS=_FS||C.registerPlugin("Filesystem");_SH=_SH||C.registerPlugin("Share");
+      const r=await _FS.writeFile({path:name,data,directory:"CACHE",encoding:"utf8"});
+      await _SH.share({title:name,url:r.uri,dialogTitle:"Save backup (Drive, Files…)"});toast("Backup ready ✓");return}
+  }catch(e){if(e&&/cancel|dismiss/i.test(String(e.message||e)))return;toast("Share failed, copying instead.")}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast("Saved.")}
+  catch(e){navigator.clipboard.writeText(data).then(()=>toast("Copied.")).catch(()=>toast("Could not save."))}
+}
+function applyBackup(text){
+  try{const d=JSON.parse(text);if(!d.meta||!d.prog)throw 0;
+    S.meta=Object.assign(newMeta(),d.meta);S.prog=d.prog;
+    if(d.my&&d.my.words){S.lessons.MY=myLesson(d.my);save("my",d.my)}
+    if(d.sw&&d.sw.words){S.sw=null;save("sw",d.sw)}
+    if(d.ph&&d.ph.done){S.ph=null;save("ph",d.ph)}
+    if(d.use&&typeof d.use==="object")save("use",d.use);
+    if(d.tr2&&typeof d.tr2==="object")save("tr2",d.tr2);
+    saveProg(Object.keys(S.prog));saveMeta();closeSheet();render();toast("Progress restored ✓");return true}
+  catch(err){toast("This is not a valid backup.");return false}
 }
 function chatSystem(ctx){
   let s="You are a friendly English tutor for a Bangladeshi student who is preparing for IELTS and a UK master's degree. Reply mostly in simple Bangla (Bengali script) with English words, examples and technical terms kept in English. Use short sentences and simple words. Teach British English. Keep the answer under 120 words and give one or two short example sentences when useful. If the question is not about English or study, still answer briefly and kindly.";
@@ -2051,9 +2077,11 @@ document.addEventListener("click",e=>{
   case"newPrompt":clearInterval(flTimer);S.ui.fl=null;render();break;
   case"flStart":{const F=S.ui.fl;if(F.run)break;F.left=F.left||[240,180,120][Math.min(F.round,2)];F.run=true;clearInterval(flTimer);flTimer=setInterval(flTick,1000);render();break}
   case"flNext":{const F=S.ui.fl;clearInterval(flTimer);F.run=false;F.left=0;F.round=F.round>=2?0:F.round+1;render();break}
-  case"export":{const data=JSON.stringify({meta:S.meta,prog:S.prog,my:LS.get("my"),sw:LS.get("sw"),ph:LS.get("ph")});navigator.clipboard.writeText(data).then(()=>toast("Copied.")).catch(()=>sheet(`<p class="bn">Copy the text below and keep it:</p><textarea readonly>${esc(data)}</textarea><button class="wide" data-act="closeSheet">Close</button>`));break}
+  case"export":{const data=backupData();navigator.clipboard.writeText(data).then(()=>toast("Copied.")).catch(()=>sheet(`<p class="bn">Copy the text below and keep it:</p><textarea readonly>${esc(data)}</textarea><button class="wide" data-act="closeSheet">Close</button>`));break}
   case"importOpen":sheet(`<p class="bn">Paste the progress you copied earlier:</p><textarea id="imp"></textarea><button class="pri wide" style="margin-top:8px" data-act="importDo">Import</button><button class="wide" style="margin-top:8px" data-act="closeSheet">Cancel</button>`);break;
-  case"importDo":{try{const d=JSON.parse($("#imp").value);if(!d.meta||!d.prog)throw 0;S.meta=Object.assign(newMeta(),d.meta);S.prog=d.prog;if(d.my&&d.my.words){S.lessons.MY=myLesson(d.my);save("my",d.my)}if(d.sw&&d.sw.words){S.sw=null;save("sw",d.sw)}if(d.ph&&d.ph.done){S.ph=null;save("ph",d.ph)}saveProg(Object.keys(S.prog));saveMeta();closeSheet();render();toast("Progress imported.")}catch(err){toast("Invalid text.")}break}
+  case"importDo":applyBackup($("#imp").value);break;
+  case"exportFile":exportFile();break;
+  case"importFile":{const i=document.createElement("input");i.type="file";i.accept=".json,application/json,text/plain";i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>applyBackup(String(r.result));r.readAsText(f)};i.click();break}
   }
 });
 boot();
