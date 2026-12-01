@@ -979,8 +979,8 @@ function applyBackup(text){
   catch(err){toast("This is not a valid backup.");return false}
 }
 function chatSystem(ctx){
-  let s="You are a friendly English tutor for a Bangladeshi student who is preparing for IELTS and a UK master's degree. Reply mostly in simple Bangla (Bengali script) with English words, examples and technical terms kept in English. Use short sentences and simple words. Teach British English. Keep the answer under 120 words and give one or two short example sentences when useful. If the question is not about English or study, still answer briefly and kindly.";
-  if(ctx&&ctx.w)s+=" The learner is currently studying the word \""+ctx.w+"\""+(ctx.bn?" (Bangla meaning: "+ctx.bn+")":"")+(ctx.def?", meaning: "+ctx.def:"")+". Treat questions as being about this word unless they clearly say otherwise.";
+  let s="You are a friendly English tutor for a Bangladeshi student who is preparing for IELTS and a UK master's degree. Reply mostly in simple Bangla (Bengali script) with English words, examples and technical terms kept in English. Use short sentences and simple words. Teach British English. Keep the answer under 120 words and give one or two short example sentences when useful. If the question is not about English or study, still answer briefly and kindly. Always answer exactly what the learner has just written. If the message is an English sentence, check it: say if it is natural, point out mistakes, and give a corrected version with a short reason. Never repeat an earlier answer and do not re-explain a word's meaning unless asked.";
+  if(ctx&&ctx.w)s+=" The learner is currently studying the word \""+ctx.w+"\""+(ctx.bn?" (Bangla meaning: "+ctx.bn+")":"")+(ctx.def?", meaning: "+ctx.def:"")+". If the question is about this word, answer about it. If the learner writes a sentence or asks about something else, answer that instead.";
   return s;
 }
 function ctxFor(w){
@@ -1060,7 +1060,7 @@ async function chatSend(){
     const msgs=[{role:"system",content:chatSystem(S.ui.chatCtx)}];
     for(const h of past){msgs.push({role:"user",content:h.q},{role:"assistant",content:h.a})}
     msgs.push({role:"user",content:q});
-    const r=await orChat(msgs);
+    const r=await orChat(msgs,t=>t.length>2&&!past.some(h=>String(h.a||"").trim()===t));
     item.a=r.text;item.model=r.model;
     try{await CDB.add({ts:Date.now(),ctx:S.ui.chatCtx&&S.ui.chatCtx.w||"",q,a:r.text,model:r.model})}catch(e){}
   }catch(e){
