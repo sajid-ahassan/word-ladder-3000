@@ -1730,7 +1730,28 @@ function vLessonSpell(L){
   return lessonTop("Spelling")+`<div class="card"><p class="bn">Write the spelling of this lesson's ${L.words.length} words from memory. Wrong? Try again until it is right.</p></div>
   <div class="card"><p class="bn"><b>Listen and write</b></p><p class="bn small mute">Listen to the word and write it.</p><button class="pri wide" data-act="lessonSpell" data-m="listen">Start</button></div>
   <div class="card"><p class="bn"><b>Write from Bangla</b></p><p class="bn small mute">Read the Bangla meaning, then write the English word.</p><button class="pri wide" data-act="lessonSpell" data-m="bn">Start</button></div>
-  <div class="card"><p class="bn"><b>Write a sentence</b></p><p class="bn small mute">Listen to a sentence and write it exactly.</p><button class="pri wide" data-act="lessonSpell" data-m="sent">Start</button></div>`;
+  <div class="card"><p class="bn"><b>Write a sentence</b></p><p class="bn small mute">Listen to a sentence and write it exactly.</p><button class="pri wide" data-act="lessonSpell" data-m="sent">Start</button></div>`+lsPickCard(L);
+}
+function lsPickCard(L){
+  const D=SW(),n=S.ui.ln;if(S.ui.lselN!==n){S.ui.lsel={};S.ui.lselN=n;S.ui.lsf=""}
+  const sel=S.ui.lsel||(S.ui.lsel={}),cnt=L.words.filter(w=>sel[w]).length,cur=S.ui.lsf||"";
+  const fch=[["","No folder"]].concat(D.folders.map(f=>[f,f]));
+  return `<div class="card"><p class="bn"><b>Save hard words for later</b></p><p class="bn small mute">Tick the words you find hard to spell. They go to your Spelling words list for future practice.</p>
+  <div class="chips" style="margin:10px 0">${L.words.map(w=>{const has=D.words.includes(w);return `<button class="chip ${sel[w]?"on":""}" data-act="lsTog" data-w="${esc(w)}">${esc(w)}${has?" ✓":""}</button>`}).join("")}</div>
+  <p class="bn small mute" style="margin:6px 0 0">✓ = already in your list</p>
+  <p class="bn small" style="margin:10px 0 6px">Add to folder:</p>
+  <div class="chips">${fch.map(([k,nm])=>`<button class="chip ${cur===k?"on":""}" data-act="lsFold" data-f="${esc(k)}">${esc(nm)}</button>`).join("")}</div>
+  <div class="row" style="margin-top:12px"><button class="sec" data-act="lsAll">Select all</button><button class="pri" data-act="lsAdd" ${cnt?"":"disabled"}>Add ${cnt||""} to Spelling words</button></div></div>`;
+}
+function lsAdd(){
+  const L=S.lessons["F"+S.ui.ln];if(!L)return;const D=SW(),sel=S.ui.lsel||{},f=S.ui.lsf||"";
+  let n=0,dup=0;
+  for(const w of L.words){if(!sel[w])continue;const k=w.toLowerCase();
+    if(D.words.includes(k)){dup++;if(f)D.fold[k]=f;continue}
+    D.words.unshift(k);if(f)D.fold[k]=f;n++}
+  if(!n&&!dup){toast("Tick some words first.");return}
+  swPersist();S.ui.lsel={};render();
+  toast(n+" added to Spelling words."+(dup?" "+dup+" already there"+(f?" (moved to folder)":"")+".":""));
 }
 function swNewFolder(){
   sheet(`<h3 style="margin:0 0 8px">New folder</h3><input id="fname" type="text" maxlength="30" placeholder="e.g. Hard words, Week 1" autocomplete="off" style="width:100%"><button class="pri wide" style="margin-top:10px" data-act="swFolderCreate">Create folder</button><button class="wide" style="margin-top:8px" data-act="closeSheet">Cancel</button>`);
@@ -2005,6 +2026,10 @@ document.addEventListener("click",e=>{
   case"swMoveTo":{const D=SW(),w=b.dataset.w,f=b.dataset.f;if(f)D.fold[w]=f;else delete D.fold[w];swPersist();closeSheet();render();toast(f?"Moved to “"+f+"”.":"Removed from folder.");break}
   case"swDel":{const D=SW(),w=b.dataset.w;D.words=D.words.filter(x=>x!==w);delete D.fold[w];for(const k in D.used)D.used[k]=D.used[k].filter(x=>x!==w);swPersist();render();break}
   case"lessonSpell":lessonSpell(b.dataset.m);break;
+  case"lsTog":{const w=b.dataset.w;S.ui.lsel=S.ui.lsel||{};if(S.ui.lsel[w])delete S.ui.lsel[w];else S.ui.lsel[w]=1;render();break}
+  case"lsAll":{const L=S.lessons["F"+S.ui.ln];if(!L)break;S.ui.lsel={};L.words.forEach(w=>S.ui.lsel[w]=1);render();break}
+  case"lsFold":S.ui.lsf=b.dataset.f||"";render();break;
+  case"lsAdd":lsAdd();break;
   case"mineOpen":S.view="mine";render();scrollTo(0,0);break;
   case"myAdd":myAdd();break;
   case"myToggle":{const o=S.ui.mopen=S.ui.mopen||{},w=b.dataset.w;if(o[w])delete o[w];else o[w]=1;render();break}
