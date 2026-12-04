@@ -566,7 +566,7 @@ function setTabs(){const f=$("#fab");if(f)f.hidden=S.view==="landing"||S.view===
 function render(){
   setTabs();const a=$("#app");
   const v=S.view;
-  a.innerHTML=v==="home"?vHome():v==="landing"?vLanding():v==="lessons"?vLessons():v==="lesson"?vLesson():v==="review"?vReview():v==="mine"?vMine():v==="spell"?vSpell():v==="swords"?vSwords():v==="phrases"?vPhrases():v==="words"?vWords():vFluency();
+  a.innerHTML=v==="home"?vHome():v==="landing"?vLanding():v==="lessons"?vLessons():v==="lesson"?vLesson():v==="review"?vReview():v==="mine"?vMine():v==="spell"?vSpell():v==="swords"?vSwords():v==="phrases"?vPhrases():v==="active"?vActive():v==="words"?vWords():vFluency();
   if(v==="home")renderSettingsVoices();
   if(v==="words")renderWordList();
   if(v==="spell")spellAfter();
@@ -634,7 +634,7 @@ function wordCard(w,cd){
   ${cd.col&&cd.col.length?`<div class="wc-lab">Phrases</div><div class="chips">${cd.col.map(x=>`<button class="chip" data-act="say" data-t="${esc(x)}">🔊 ${esc(x)}</button>`).join("")}</div>`:""}
   ${cd.ex&&cd.ex.length?`<div class="wc-lab">Examples</div><ul class="ex">${exList(cd)}</ul>`:""}
   ${U[w]?`<div class="usebox"><b>When to use it</b><div>${mdLite(U[w])}</div></div>`:""}
-  <div class="wc-acts">${useBtn}<button data-act="chatWord" data-w="${esc(w)}">💬 Ask AI</button></div>
+  <div class="wc-acts">${useBtn}<button class="${AC()[w]?"sec":""}" data-act="acToggle" data-w="${esc(w)}">${AC()[w]?"⭐ Active ✓":"⭐ Add to active"}</button><button data-act="chatWord" data-w="${esc(w)}">💬 Ask AI</button></div>
   </div>`;
 }
 async function useWord(w){
@@ -807,6 +807,7 @@ function vHome(){
    ${tile("mineOpen","",ICON.plus,"My words","Add your own words")}
    ${tile("swOpen","",ICON.pen,"Spelling words","Your hard words, random practice")}
    ${tile("phOpen","",ICON.mic,"Phrases","Ready-made phrases for real talk")}
+   ${tile("acOpen","",ICON.sun,"Active words",Object.keys(AC()).length?Object.keys(AC()).length+" words to use in speaking":"Words you want to use, not just know")}
   </div>
   <div class="card stat"><div><b>${doneCount()}</b><span class="bn">Lessons done</span></div><div><b>${k}</b><span class="bn">Already known</span></div><div><b>${tomorrow}</b><span class="bn">Review tomorrow</span></div></div>
   <details class="card"><summary class="bn">Settings and backup</summary>
@@ -954,7 +955,7 @@ async function orChat(msgs,check,maxTok){
   }
   throw last||new Error("failed");
 }
-function backupData(){return JSON.stringify({app:"word-ladder-3000",v:2,meta:S.meta,prog:S.prog,my:LS.get("my"),sw:LS.get("sw"),ph:LS.get("ph"),use:LS.get("use"),tr2:LS.get("tr2")})}
+function backupData(){return JSON.stringify({app:"word-ladder-3000",v:2,meta:S.meta,prog:S.prog,my:LS.get("my"),sw:LS.get("sw"),ph:LS.get("ph"),use:LS.get("use"),tr2:LS.get("tr2"),ac:LS.get("ac")})}
 let _FS=null,_SH=null;
 async function exportFile(){
   const data=backupData(),name="word-ladder-backup-"+new Date().toISOString().slice(0,10)+".json";
@@ -975,6 +976,7 @@ function applyBackup(text){
     if(d.ph&&d.ph.done){S.ph=null;save("ph",d.ph)}
     if(d.use&&typeof d.use==="object")save("use",d.use);
     if(d.tr2&&typeof d.tr2==="object")save("tr2",d.tr2);
+    if(d.ac&&typeof d.ac==="object"){S.ac=null;save("ac",d.ac)}
     saveProg(Object.keys(S.prog));saveMeta();closeSheet();render();toast("Progress restored ✓");return true}
   catch(err){toast("This is not a valid backup.");return false}
 }
@@ -1698,6 +1700,38 @@ function vPhrases(){
   <div class="card"><p class="bn"><b>Practice</b></p><p class="bn small mute">See the Bangla meaning, say the phrase, then check. ${left} not learned yet${cat==="*"?"":" in this group"}.</p><button class="pri wide" data-act="phPractice" ${left?"":"disabled"}>Start practice</button></div>
   <div class="mlist">${list.map(p=>{const o=!!(S.ui.pho&&S.ui.pho[p[1]]);const dn=!!D[p[1]];return `<div class="mitem ${o?"open":""}"><button class="mrow" data-act="phRow" data-p="${esc(p[1])}" aria-expanded="${o}"><span class="mw" style="font-size:19px;max-width:none;flex:1">${esc(p[1])}</span>${dn?`<span class="tag">✓</span>`:""}<span class="mchev">${o?"▴":"▾"}</span></button>${o?`<div class="mbody"><div class="wc-bn"><span class="bnmean" style="font-size:22px">${esc(p[2])}</span></div><div class="wc-lab">When to use</div><p style="margin:0">${esc(p[3])}</p><div class="wc-lab">Examples</div><ul class="ex">${p[4].map(s=>`<li><button class="say" data-act="say" data-t="${esc(s)}" aria-label="Listen">🔊</button><div class="exb"><span>${esc(s)}</span></div></li>`).join("")}</ul><div class="wc-acts"><button data-act="say" data-t="${esc(p[1].replace(/…/g,""))}">🔊 Phrase</button><button class="${dn?"":"pri"}" data-act="phToggle" data-p="${esc(p[1])}">${dn?"↶ Not yet":"✓ I can say it"}</button></div></div>`:""}</div>`}).join("")}</div>`;
 }
+/* ---------- Active words (frequent recall to make words usable in speaking) ---------- */
+const AC_GOAL=5;
+function AC(){return S.ac||(S.ac=LS.get("ac")||{})}
+function acSave(){save("ac",AC())}
+function acCard(w){
+  try{const pr=S.prog[w];const L=(pr&&S.lessons[pr[6]])||(S.lessons.MY&&S.lessons.MY.cards[w]?S.lessons.MY:null);
+    let cd=L&&L.cards&&L.cards[w];
+    if(!cd&&S.bundle){for(const k in S.bundle){if(S.bundle[k].cards&&S.bundle[k].cards[w]){cd=S.bundle[k].cards[w];break}}}
+    return cd||{}}catch(e){return{}}
+}
+function acDay(t){return new Date(t).toDateString()}
+function acList(){const D=AC();return Object.keys(D).sort((a,b)=>(D[a].n>=AC_GOAL)-(D[b].n>=AC_GOAL)||(D[a].last||0)-(D[b].last||0))}
+function acQueue(){const D=AC(),all=acList(),open=all.filter(w=>D[w].n<AC_GOAL);return (open.length?open:all).slice(0,10)}
+function vActive(){
+  const D=AC(),pr=S.ui.acr,list=acList(),done=list.filter(w=>D[w].n>=AC_GOAL).length;
+  if(pr){
+    if(pr.i>=pr.q.length)return `<div class="card" style="text-align:center"><h1>Round done!</h1><p class="bn">Come back again today or tomorrow. Frequent short rounds make words active.</p><button class="pri wide" data-act="acExit">Back to list</button></div>`;
+    const w=pr.q[pr.i],cd=acCard(w);
+    return `<div class="row"><button class="ghost" data-act="acExit" aria-label="Close">✕</button><p class="grow bn mute" style="margin:0;text-align:center">${pr.q.length-pr.i} left</p><span class="tag">${done} ✓</span></div>
+    <div class="card"><p class="bn small mute">Which word is this? Say it in a sentence about <b>your own life</b>.</p><p class="bnf" style="font-size:26px;font-weight:600;margin:8px 0">${esc(cd.bn||"")}</p><p class="small mute">${esc(cd.def||"")}</p>${cd.pos?`<span class="tag">${esc(cd.pos)}</span>`:""}</div>
+    ${pr.show?`<div class="card" style="border-color:var(--ok)"><p class="word" style="font-size:30px;margin:0 0 6px">${esc(w)} <button class="say" data-act="say" data-t="${esc(w)}" aria-label="Listen">🔊</button></p>${cd.ipa?`<p class="ipa">/${esc(cd.ipa)}/</p>`:""}${(cd.ex||[]).slice(0,2).map(x=>`<p style="margin:6px 0"><button class="say" data-act="say" data-t="${esc(x)}" aria-label="Listen">🔊</button> ${esc(x)}</p>`).join("")}</div>
+    <p class="bn small mute">Did you say the word in a full sentence?</p>
+    <div class="grid2"><button class="pri" data-act="acGot">✓ I used it</button><button data-act="acLater">↻ Again later</button></div>`
+    :`<p class="bn small mute">Say your sentence aloud first. Do not skip this step.</p><button class="pri wide" data-act="acShow">Show word</button>`}`;
+  }
+  const q=acQueue();
+  return `<div class="row"><button class="ghost" data-act="tab" data-v="home" aria-label="Back">←</button><h1 class="grow" style="margin:0">Active words</h1><span class="tag">${list.length}</span></div>
+  <p class="bn small mute" style="margin:8px 0">Words you want to <b>use</b> in speaking and writing. Add them from any word card with ⭐. Practise often until you have used each word on ${AC_GOAL} different days.</p>
+  ${list.length>30?`<div class="card" style="border-color:var(--red)"><p class="bn small">You have ${list.length} active words. Around 20–30 works best. Remove the ones you do not need.</p></div>`:""}
+  <div class="card"><p class="bn"><b>Practice</b></p><p class="bn small mute">${list.length?"See the meaning, say a sentence, then check. "+q.length+" words this round.":"No active words yet. Open a lesson and tap ⭐ Add to active on a word."}</p><button class="pri wide" data-act="acPractice" ${list.length?"":"disabled"}>Start practice</button></div>
+  <div class="mlist">${list.map(w=>{const o=!!(S.ui.aco&&S.ui.aco[w]),cd=acCard(w),it=D[w];return `<div class="mitem ${o?"open":""}"><button class="mrow" data-act="acRow" data-w="${esc(w)}" aria-expanded="${o}"><span class="mw" style="font-size:19px;max-width:none;flex:1">${esc(w)}</span><span class="tag">${it.n>=AC_GOAL?"✓ active":it.n+"/"+AC_GOAL}</span><span class="mchev">${o?"▴":"▾"}</span></button>${o?`<div class="mbody"><p class="bnf">${esc(cd.bn||"")}</p><p class="small">${esc(cd.def||"")}</p><div class="row" style="gap:8px"><button class="say" data-act="say" data-t="${esc(w)}" aria-label="Listen">🔊</button><button class="ghost" data-act="acRemove" data-w="${esc(w)}">Remove</button></div></div>`:""}</div>`}).join("")}</div>`;
+}
 /* ---------- Spelling words (own list, folders, random without replacement) + lesson spelling ---------- */
 function spRet(sp){return sp&&sp.custom==="sw"?"swords":sp&&sp.custom==="lesson"?"lesson":"spell"}
 function SW(){return S.sw||(S.sw=Object.assign({words:[],folders:[],fold:{},used:{}},LS.get("sw")||{}))}
@@ -1919,6 +1953,7 @@ function appBack(){
   }
   if(S.view==="lesson"){stopSpeak();saveMeta();S.view="lessons";render();scrollTo(0,0);return}
   if(S.view==="phrases"&&S.ui.phr){S.ui.phr=null;render();scrollTo(0,0);return}
+  if(S.view==="active"&&S.ui.acr){S.ui.acr=null;render();scrollTo(0,0);return}
   if(S.view==="spell"&&S.ui.sp&&S.ui.sp.mode){stopSpeak();S.view=spRet(S.ui.sp);S.ui.sp=null;render();scrollTo(0,0);return}
   if(S.view!=="home"&&S.view!=="landing"){stopSpeak();S.view="home";render();scrollTo(0,0)}
 }
@@ -2009,6 +2044,15 @@ document.addEventListener("click",e=>{
   case"say":speak(b.dataset.t);break;
   case"theme":applyTheme(curTheme()==="dark"?"light":"dark");render();break;
   case"lpPick":if(S.ui.lp){S.ui.lp.i=+b.dataset.i;S.ui.lp.auto=false;lpStop();lpApply()}break;
+  case"acOpen":S.ui.acr=null;S.view="active";render();scrollTo(0,0);break;
+  case"acToggle":{const w=b.dataset.w,D=AC();if(D[w]){delete D[w];toast("Removed from Active words.")}else{D[w]={add:Date.now(),n:0,last:0};toast("Added to Active words ⭐")}acSave();render();break}
+  case"acRow":{const o=S.ui.aco=S.ui.aco||{},k=b.dataset.w;if(o[k])delete o[k];else o[k]=1;render();break}
+  case"acRemove":{delete AC()[b.dataset.w];acSave();render();break}
+  case"acPractice":{const q=acQueue();if(!q.length)break;S.ui.acr={q,i:0,show:false};render();scrollTo(0,0);break}
+  case"acShow":{const pr=S.ui.acr;pr.show=true;render();speak(pr.q[pr.i],.9);break}
+  case"acGot":{const pr=S.ui.acr,w=pr.q[pr.i],it=AC()[w];if(it){if(acDay(it.last||0)!==acDay(Date.now()))it.n++;it.last=Date.now();acSave()}pr.i++;pr.show=false;stopSpeak();render();scrollTo(0,0);break}
+  case"acLater":{const pr=S.ui.acr;pr.q.push(pr.q[pr.i]);pr.i++;pr.show=false;stopSpeak();render();scrollTo(0,0);break}
+  case"acExit":S.ui.acr=null;render();scrollTo(0,0);break;
   case"phOpen":S.ui.phr=null;S.view="phrases";render();scrollTo(0,0);break;
   case"phRow":{const o=S.ui.pho=S.ui.pho||{},k=b.dataset.p;if(o[k])delete o[k];else o[k]=1;render();break}
   case"phCat":S.ui.phc=b.dataset.c;render();break;
