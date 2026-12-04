@@ -1724,6 +1724,10 @@ function acLessonCard(n){
   const f="Lesson "+n,c=acList(f).length;
   return `<div class="card"><p class="bn"><b>Active words in this lesson</b></p><p class="bn small mute">${c?"Practise the "+c+" word"+(c>1?"s":"")+" you marked with ⭐ in this lesson.":"Tap ⭐ Add to active on a word card. Those words are practised here, separately for each lesson."}</p><button class="pri wide" data-act="acLesson" ${c?"":"disabled"}>Start</button></div>`;
 }
+function acRows(list){
+  const D=AC();
+  return `<div class="mlist">${list.map(w=>{const o=!!(S.ui.aco&&S.ui.aco[w]),cd=acCard(w),it=D[w];return `<div class="mitem ${o?"open":""}"><button class="mrow" data-act="acRow" data-w="${esc(w)}" aria-expanded="${o}"><span class="mw" style="font-size:19px;max-width:none;flex:1">${esc(w)}</span><span class="tag">${it.n>=AC_GOAL?"✓ active":it.n+"/"+AC_GOAL}</span><span class="mchev">${o?"▴":"▾"}</span></button>${o?`<div class="mbody"><p class="bnf">${esc(cd.bn||"")}</p><p class="small">${esc(cd.def||"")}</p>${cd.ipa?`<p class="ipa">/${esc(cd.ipa)}/</p>`:""}${(cd.ex||[]).slice(0,2).map(x=>`<p class="small" style="margin:6px 0">${esc(x)}</p>`).join("")}<div class="row" style="gap:8px"><button class="say" data-act="say" data-t="${esc(w)}" aria-label="Listen">🔊</button><button class="ghost" data-act="acRemove" data-w="${esc(w)}">Remove</button></div></div>`:""}</div>`}).join("")}</div>`;
+}
 function vActive(){
   const D=AC(),pr=S.ui.acr,fl=S.ui.acf||"*",all=acList(),list=acList(fl),done=list.filter(w=>D[w].n>=AC_GOAL).length;
   if(pr){
@@ -1742,7 +1746,7 @@ function vActive(){
   <div class="chips" style="margin:8px 0">${[["*","All",all.length]].concat(gs.map(g=>[g,g,acList(g).length])).map(([k,n,c])=>`<button class="chip ${fl===k?"on":""}" data-act="acGroup" data-g="${esc(k)}">${esc(n)} <span style="opacity:.7">${c}</span></button>`).join("")}</div>
   ${all.length>30?`<div class="card" style="border-color:var(--red)"><p class="bn small">You have ${all.length} active words. Around 20–30 works best. Remove the ones you do not need.</p></div>`:""}
   <div class="card"><p class="bn"><b>Practice</b></p><p class="bn small mute">${list.length?"See the meaning, say a sentence, then check. "+q.length+" words this round"+(fl==="*"?"":" ("+esc(fl)+")")+".":"No active words yet. Open a lesson and tap ⭐ Add to active on a word."}</p><button class="pri wide" data-act="acPractice" ${list.length?"":"disabled"}>Start practice</button></div>
-  <div class="mlist">${list.map(w=>{const o=!!(S.ui.aco&&S.ui.aco[w]),cd=acCard(w),it=D[w];return `<div class="mitem ${o?"open":""}"><button class="mrow" data-act="acRow" data-w="${esc(w)}" aria-expanded="${o}"><span class="mw" style="font-size:19px;max-width:none;flex:1">${esc(w)}</span><span class="tag">${it.n>=AC_GOAL?"✓ active":it.n+"/"+AC_GOAL}</span><span class="mchev">${o?"▴":"▾"}</span></button>${o?`<div class="mbody"><p class="bnf">${esc(cd.bn||"")}</p><p class="small">${esc(cd.def||"")}</p><div class="row" style="gap:8px"><button class="say" data-act="say" data-t="${esc(w)}" aria-label="Listen">🔊</button><button class="ghost" data-act="acRemove" data-w="${esc(w)}">Remove</button></div></div>`:""}</div>`}).join("")}</div>`;
+  ${acRows(list)}`;
 }
 /* ---------- Spelling words (own list, folders, random without replacement) + lesson spelling ---------- */
 function spRet(sp){return sp&&sp.custom==="sw"?"swords":sp&&sp.custom==="lesson"?"lesson":"spell"}
@@ -1790,11 +1794,8 @@ function lsRevBody(n){
   return `<p class="bn small mute">${n?"Practise the words you saved from this lesson ("+n+"). Listen and write.":"Nothing saved yet. While practising, tap <b>Add to revise</b> under a word."}</p><button class="pri wide" data-act="lsRevise" ${n?"":"disabled"}>Start</button>`;
 }
 function vLessonActive(L){
-  const f="Lesson "+S.ui.ln,D=AC(),ws=acList(f),c=ws.length;
-  const rows=ws.map(w=>`<div class="row" style="padding:8px 0;border-top:1px solid var(--line,#233)"><span class="grow"><b>${esc(w)}</b> <span class="mute small">${D[w].n}/${AC_GOAL}</span></span><button class="ghost" data-act="acToggle" data-w="${esc(w)}" aria-label="Remove">✕</button></div>`).join("");
-  return lessonTop("Active recall")+`<div class="card"><p class="bn">Words you marked with ⭐ in this lesson. Practise them often so they become words you can use.</p></div>`
-  +`<div class="card"><p class="bn"><b>Active recall</b> <span class="tag">${c}</span></p><p class="bn small mute">${c?"See the meaning, say a sentence, then check.":"Nothing here yet. Open the Words tab and tap ⭐ Add to active on a word."}</p><button class="pri wide" data-act="acLesson" ${c?"":"disabled"}>Start</button></div>`
-  +(c?`<div class="card">${rows}</div>`:"");
+  const ws=acList("Lesson "+S.ui.ln);
+  return lessonTop("Active recall")+(ws.length?acRows(ws):`<div class="card"><p class="bn small mute">Nothing here yet. Open the Words tab and tap ⭐ Add to active on a word.</p></div>`);
 }
 function rvFolder(w,sp){
   if(sp&&sp.custom==="lesson")return "Lesson "+S.ui.ln;
