@@ -587,7 +587,7 @@ function renderSettingsVoices(){
 function lessonTop(title){
   const c=cx();
   return `<div class="top"><button class="ghost" data-act="exitLesson" aria-label="Back">←</button><div class="grow"><b>Lesson ${c.n}</b> <span class="bn small" style="color:${c.d?"var(--ok)":"var(--red)"}">● ${c.d?"Done":"To do"}</span> <span class="mute bn small">· ${title}</span></div></div>
-  <div class="grid4" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0">${[["learn","Words"],["quiz","Quiz"],["passage","Passage"],["spell","Spell"]].map(([k,n])=>`<button class="${c.s===k?"sec":""}" data-act="reStep" data-s="${k}"><span class="bn">${n}</span></button>`).join("")}</div>`;
+  <div class="grid4" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0">${[["learn","Words"],["quiz","Quiz"],["passage","Passage"],["spell","Spell"],["active","Active recall"]].map(([k,n])=>`<button class="${c.s===k?"sec":""}" data-act="reStep" data-s="${k}" style="font-size:13px;padding:8px 2px;line-height:1.2"><span class="bn">${n}</span></button>`).join("")}</div>`;
 }
 function vLesson(){
   const n=S.ui.ln;if(!n){S.view="lessons";return vLessons()}
@@ -602,7 +602,8 @@ function vLesson(){
   if(c.s==="quiz")return vQuiz(L)+err;
   if(c.s==="passage")return vPassage(L)+err;
   if(c.s==="spell")return vLessonSpell(L)+err;
-  return vLearn(L)+acLessonCard(n)+err;
+  if(c.s==="active")return vLessonActive(L)+err;
+  return vLearn(L)+err;
 }
 function exList(cd){
   const T=LS.get("tr2")||{};
@@ -1772,11 +1773,28 @@ function lessonSpell(mode){
   S.ui.sp={mode,custom:"lesson",q:shuffle(q),i:0,res:null,ok:0,bad:0,hint:false,miss:[]};
   S.view="spell";render();scrollTo(0,0);
 }
+function spAcc(k,title,sub,body){
+  const o=S.ui.spo===k;
+  return `<div class="card" style="padding:0;overflow:hidden"><button class="mrow" data-act="spOpen" data-k="${k}" aria-expanded="${o}"><span class="grow"><b class="bn">${title}</b>${sub?`<span class="bn small mute" style="display:block">${sub}</span>`:""}</span><span style="font-size:18px;transition:transform .2s;transform:rotate(${o?180:0}deg)">⌄</span></button>${o?`<div style="padding:0 16px 16px">${body}</div>`:""}</div>`;
+}
 function vLessonSpell(L){
-  return lessonTop("Spelling")+`<div class="card"><p class="bn">Write the spelling of this lesson's ${L.words.length} words from memory. Wrong? Try again until it is right.</p></div>
-  <div class="card"><p class="bn"><b>Listen and write</b></p><p class="bn small mute">Listen to the word and write it.</p><button class="pri wide" data-act="lessonSpell" data-m="listen">Start</button></div>
-  <div class="card"><p class="bn"><b>Write from Bangla</b></p><p class="bn small mute">Read the Bangla meaning, then write the English word.</p><button class="pri wide" data-act="lessonSpell" data-m="bn">Start</button></div>
-  <div class="card"><p class="bn"><b>Write a sentence</b></p><p class="bn small mute">Listen to a sentence and write it exactly.</p><button class="pri wide" data-act="lessonSpell" data-m="sent">Start</button></div>`+lsRevCard(L);
+  const f="Lesson "+S.ui.ln,n=swWords(f).length;
+  const go=(m,t)=>`<p class="bn small mute">${t}</p><button class="pri wide" data-act="lessonSpell" data-m="${m}">Start</button>`;
+  return lessonTop("Spelling")+`<div class="card"><p class="bn">Write the spelling of this lesson's ${L.words.length} words from memory. Wrong? Try again until it is right.</p></div>`
+  +spAcc("listen","Listen and write","",go("listen","Listen to the word and write it."))
+  +spAcc("bn","Write from Bangla","",go("bn","Read the Bangla meaning, then write the English word."))
+  +spAcc("sent","Write a sentence","",go("sent","Listen to a sentence and write it exactly."))
+  +spAcc("rev","Revise saved words",n?n+" saved":"Nothing saved yet",lsRevBody(n));
+}
+function lsRevBody(n){
+  return `<p class="bn small mute">${n?"Practise the words you saved from this lesson ("+n+"). Listen and write.":"Nothing saved yet. While practising, tap <b>Add to revise</b> under a word."}</p><button class="pri wide" data-act="lsRevise" ${n?"":"disabled"}>Start</button>`;
+}
+function vLessonActive(L){
+  const f="Lesson "+S.ui.ln,D=AC(),ws=acList(f),c=ws.length;
+  const rows=ws.map(w=>`<div class="row" style="padding:8px 0;border-top:1px solid var(--line,#233)"><span class="grow"><b>${esc(w)}</b> <span class="mute small">${D[w].n}/${AC_GOAL}</span></span><button class="ghost" data-act="acToggle" data-w="${esc(w)}" aria-label="Remove">✕</button></div>`).join("");
+  return lessonTop("Active recall")+`<div class="card"><p class="bn">Words you marked with ⭐ in this lesson. Practise them often so they become words you can use.</p></div>`
+  +`<div class="card"><p class="bn"><b>Active recall</b> <span class="tag">${c}</span></p><p class="bn small mute">${c?"See the meaning, say a sentence, then check.":"Nothing here yet. Open the Words tab and tap ⭐ Add to active on a word."}</p><button class="pri wide" data-act="acLesson" ${c?"":"disabled"}>Start</button></div>`
+  +(c?`<div class="card">${rows}</div>`:"");
 }
 function rvFolder(w,sp){
   if(sp&&sp.custom==="lesson")return "Lesson "+S.ui.ln;
@@ -2060,6 +2078,7 @@ document.addEventListener("click",e=>{
   case"acRow":{const o=S.ui.aco=S.ui.aco||{},k=b.dataset.w;if(o[k])delete o[k];else o[k]=1;render();break}
   case"acRemove":{delete AC()[b.dataset.w];acSave();render();break}
   case"acGroup":S.ui.acf=b.dataset.g;render();break;
+  case"spOpen":S.ui.spo=S.ui.spo===b.dataset.k?null:b.dataset.k;render();break;
   case"acLesson":{const f="Lesson "+S.ui.ln,q=acQueue(f);if(!q.length)break;S.ui.acf=f;S.ui.acBack="lesson";S.ui.acr={q,i:0,show:false};S.view="active";render();scrollTo(0,0);break}
   case"acPractice":{const q=acQueue(S.ui.acf||"*");if(!q.length)break;S.ui.acr={q,i:0,show:false};render();scrollTo(0,0);break}
   case"acShow":{const pr=S.ui.acr;pr.show=true;render();speak(pr.q[pr.i],.9);break}
