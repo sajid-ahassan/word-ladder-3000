@@ -1724,9 +1724,24 @@ function acLessonCard(n){
   const f="Lesson "+n,c=acList(f).length;
   return `<div class="card"><p class="bn"><b>Active words in this lesson</b></p><p class="bn small mute">${c?"Practise the "+c+" word"+(c>1?"s":"")+" you marked with ⭐ in this lesson.":"Tap ⭐ Add to active on a word card. Those words are practised here, separately for each lesson."}</p><button class="pri wide" data-act="acLesson" ${c?"":"disabled"}>Start</button></div>`;
 }
+function acBody(w,cd){
+  const U=LS.get("use")||{},it=AC()[w]||{},today=it.last&&acDay(it.last)===acDay(Date.now());
+  const useBtn=U[w]?"":(S.ui.useBusy===w?`<button disabled>⏳ Thinking…</button>`:`<button data-act="useWord" data-w="${esc(w)}">🎯 When to use</button>`);
+  return `<div class="wc">
+  <div class="row" style="gap:10px;margin-bottom:8px"><button class="say" data-act="say" data-t="${esc(w)}" aria-label="Listen">🔊</button>${cd.ipa?`<span class="ipa">/${esc(cd.ipa)}/</span>`:""}${cd.pos?`<span class="tag">${esc(cd.pos)}</span>`:""}</div>
+  ${cd.bn?`<div class="wc-bn"><span class="bnmean">${esc(cd.bn)}</span></div>`:""}
+  ${cd.def?`<p class="wc-def">${esc(cd.def)}</p>`:""}
+  ${cd.col&&cd.col.length?`<div class="wc-lab">Phrases</div><div class="chips">${cd.col.map(x=>`<button class="chip" data-act="say" data-t="${esc(x)}">🔊 ${esc(x)}</button>`).join("")}</div>`:""}
+  ${cd.ex&&cd.ex.length?`<div class="wc-lab">Examples</div><ul class="ex">${exList(cd)}</ul>`:""}
+  ${U[w]?`<div class="usebox"><b>When to use it</b><div>${mdLite(U[w])}</div></div>`:""}
+  <p class="bn small mute" style="margin:12px 0 6px">Say a sentence about <b>your own life</b> with this word. Then tap the button.</p>
+  <button class="pri wide" data-act="acUsed" data-w="${esc(w)}" ${today?"disabled":""}>${today?"✓ Used today":"✓ I used it in a sentence"}</button>
+  <div class="wc-acts" style="margin-top:8px">${useBtn}<button class="ghost" data-act="acRemove" data-w="${esc(w)}">Remove</button></div>
+  </div>`;
+}
 function acRows(list){
   const D=AC();
-  return `<div class="mlist">${list.map(w=>{const o=!!(S.ui.aco&&S.ui.aco[w]),cd=acCard(w),it=D[w];return `<div class="mitem ${o?"open":""}"><button class="mrow" data-act="acRow" data-w="${esc(w)}" aria-expanded="${o}"><span class="mw" style="font-size:19px;max-width:none;flex:1">${esc(w)}</span><span class="tag">${it.n>=AC_GOAL?"✓ active":it.n+"/"+AC_GOAL}</span><span class="mchev">${o?"▴":"▾"}</span></button>${o?`<div class="mbody"><p class="bnf">${esc(cd.bn||"")}</p><p class="small">${esc(cd.def||"")}</p>${cd.ipa?`<p class="ipa">/${esc(cd.ipa)}/</p>`:""}${(cd.ex||[]).slice(0,2).map(x=>`<p class="small" style="margin:6px 0">${esc(x)}</p>`).join("")}<div class="row" style="gap:8px"><button class="say" data-act="say" data-t="${esc(w)}" aria-label="Listen">🔊</button><button class="ghost" data-act="acRemove" data-w="${esc(w)}">Remove</button></div></div>`:""}</div>`}).join("")}</div>`;
+  return `<div class="mlist">${list.map(w=>{const o=!!(S.ui.aco&&S.ui.aco[w]),cd=acCard(w),it=D[w];return `<div class="mitem ${o?"open":""}"><button class="mrow" data-act="acRow" data-w="${esc(w)}" aria-expanded="${o}"><span class="mw" style="font-size:19px;max-width:none;flex:1">${esc(w)}</span><span class="tag">${it.n>=AC_GOAL?"✓ active":it.n+"/"+AC_GOAL}</span><span class="mchev">${o?"▴":"▾"}</span></button>${o?`<div class="mbody" style="padding:0 8px 12px">${acBody(w,cd)}</div>`:""}</div>`}).join("")}</div>`;
 }
 function vActive(){
   const D=AC(),pr=S.ui.acr,fl=S.ui.acf||"*",all=acList(),list=acList(fl),done=list.filter(w=>D[w].n>=AC_GOAL).length;
@@ -2076,6 +2091,7 @@ document.addEventListener("click",e=>{
   case"lpPick":if(S.ui.lp){S.ui.lp.i=+b.dataset.i;S.ui.lp.auto=false;lpStop();lpApply()}break;
   case"acOpen":S.ui.acr=null;S.ui.acBack=null;S.view="active";render();scrollTo(0,0);break;
   case"acToggle":{const w=b.dataset.w,D=AC();if(D[w]){delete D[w];toast("Removed from Active words.")}else{D[w]={add:Date.now(),n:0,last:0};if(S.view==="lesson"&&S.ui.ln)D[w].l="Lesson "+S.ui.ln;toast("Added to Active words ⭐ ("+acGroup(w)+")")}acSave();render();break}
+  case"acUsed":{const w=b.dataset.w,it=AC()[w];if(it&&acDay(it.last||0)!==acDay(Date.now())){it.n++;it.last=Date.now();acSave();toast(it.n>=AC_GOAL?"This word is now active ✓":"Used "+it.n+"/"+AC_GOAL)}render();break}
   case"acRow":{const o=S.ui.aco=S.ui.aco||{},k=b.dataset.w;if(o[k])delete o[k];else o[k]=1;render();break}
   case"acRemove":{delete AC()[b.dataset.w];acSave();render();break}
   case"acGroup":S.ui.acf=b.dataset.g;render();break;
